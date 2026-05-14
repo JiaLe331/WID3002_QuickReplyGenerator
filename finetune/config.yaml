@@ -1,0 +1,22 @@
+# LoRA Fine-Tuning Config for Qwen3.5-2B Quick Reply Generator
+model: Qwen/Qwen3-2B
+train: true
+data: ./data
+adapter_path: ./model/adapters
+
+# Training hyperparameters
+iters: 1000
+batch_size: 2
+learning_rate: 1e-5
+steps_per_report: 10
+steps_per_eval: 100
+val_batches: 25
+save_every: 200
+
+# LoRA parameters
+lora_rank: 8
+lora_alpha: 16
+num_layers: 16
+
+# Memory optimization for Apple Silicon
+grad_checkpoint: true

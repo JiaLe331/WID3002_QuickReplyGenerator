@@ -3,3 +3,14 @@
 venv/
 __pycache__/
 *.pyc
+
+# Data files (keep directory structure via .gitkeep)
+data/processed/*
+!data/processed/.gitkeep
+data/*.jsonl
+
+# Model artifacts (keep directory structure via .gitkeep)
+model/adapters/*
+!model/adapters/.gitkeep
+model/fused/*
+!model/fused/.gitkeep
