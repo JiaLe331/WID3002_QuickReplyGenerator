@@ -1,6 +1,5 @@
 import { generateText } from 'ai'
 import { webllm } from '@/lib/llm/aisdk-provider'
-import { detectLanguageImpl } from './tools/detect-language'
 import { listEvents, addEvent } from '@/lib/calendar/store'
 
 export type ChatTurn = { speaker: string; text: string }
@@ -108,6 +107,31 @@ function calendarSnippet(): string {
     .join('\n')
 }
 
+function styleProfile(history: ChatTurn[], replyAs: string): string {
+  // Pull the user's own recent messages — these are the writing-style examples.
+  const own = history
+    .filter((m) => m.speaker === replyAs)
+    .slice(-6)
+    .map((m) => m.text.trim())
+    .filter(Boolean)
+  if (own.length === 0) return '(no prior messages from this user — match the other speaker’s register)'
+  // Quick signals the model can mirror.
+  const avgLen = Math.round(own.reduce((s, t) => s + t.length, 0) / own.length)
+  const usesEmoji = own.some((t) => /\p{Extended_Pictographic}/u.test(t))
+  const usesLol = own.some((t) => /\b(lol|lmao|hehe|haha|wkwk)\b/i.test(t))
+  const allLower = own.every((t) => t === t.toLowerCase())
+  const usesEllipsis = own.some((t) => /\.\.\.|…/.test(t))
+  const signals = [
+    `avg length ${avgLen} chars`,
+    allLower ? 'all-lowercase' : 'mixed case',
+    usesEmoji ? 'uses emoji' : 'no emoji',
+    usesLol ? 'uses laugh markers (lol/hehe/wkwk)' : 'no laugh markers',
+    usesEllipsis ? 'uses ellipses' : 'no ellipses',
+  ].join(', ')
+  const samples = own.map((t) => `  • ${t}`).join('\n')
+  return `Examples of how ${replyAs} writes:\n${samples}\nStyle signals: ${signals}`
+}
+
 async function runSuggest(input: {
   messages: ChatTurn[]
   replyAs: string
@@ -115,26 +139,29 @@ async function runSuggest(input: {
   const trace: string[] = []
   const history = await summarizeIfLong(input.messages)
 
-  // Step 1: language detection (pure JS).
-  const lastIncoming = [...history].reverse().find((m) => m.speaker !== input.replyAs)?.text ?? ''
-  const lang = detectLanguageImpl(lastIncoming || input.messages.at(-1)?.text || '')
-  trace.push(`detect_language → ${lang}`)
-  console.log('[runAgent suggest] step', trace.at(-1))
-
-  // Step 2: calendar context (pure JS).
+  // Step 1: calendar context (pure JS).
   const calendar = calendarSnippet()
   trace.push(`lookup_calendar → ${calendar.split('\n').length} events`)
   console.log('[runAgent suggest] step', trace.at(-1))
 
-  // Step 3: single LLM call that does tone + reply generation in one shot.
-  // Qwen3 thinks first (<think>...</think>) — kept on for quality. The parser
-  // strips the think block before extracting the JSON reply array.
+  // Step 2: build a writing-style profile from the user's own past messages.
+  const style = styleProfile(input.messages, input.replyAs)
+  trace.push('style_profile → built from prior messages')
+  console.log('[runAgent suggest] step', trace.at(-1))
+
+  // Step 3: single LLM call. Let the model infer language from context — JS
+  // heuristics misclassify slang and code-switching.
   const system =
-    `You are ${input.replyAs} writing a quick chat reply. ` +
-    `Reply language: ${lang}. ` +
-    `Be casual and natural. Each reply: under 15 words, varied in intent.\n\n` +
-    `Your upcoming calendar (FYI, mention only if relevant):\n${calendar}\n\n` +
-    `Return ONLY raw JSON in this exact shape — no prose, no markdown fences, no thinking:\n` +
+    `You are ${input.replyAs} writing a quick chat reply.\n` +
+    `LANGUAGE — reply in the same language(s) as the most recent messages. ` +
+    `Match exactly: if they are in Malay or English-Malay rojak, reply the same way. ` +
+    `If Chinese, reply in Chinese. If English with slang, keep the slang. ` +
+    `Never translate. Never switch languages.\n\n` +
+    `STYLE — write like ${input.replyAs} writes. Match their length, casing, ` +
+    `punctuation, slang, emoji use, and laugh markers exactly.\n${style}\n\n` +
+    `Each reply: under 15 words, natural for this user, varied in intent.\n\n` +
+    `Upcoming calendar (FYI, mention only if relevant):\n${calendar}\n\n` +
+    `Return ONLY raw JSON in this exact shape — no prose, no markdown fences:\n` +
     `{"replies":["reply1","reply2","reply3"]}`
   const userPrompt =
     `Recent conversation:\n${history
