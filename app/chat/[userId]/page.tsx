@@ -10,6 +10,11 @@ import { User, Message } from '@/lib/types'
 import MessageBubble from '@/components/MessageBubble'
 import ChatNowSuggestions from '@/components/ChatNowSuggestions'
 import OnlineIndicator from '@/components/OnlineIndicator'
+import EphemeralBubble from '@/components/EphemeralBubble'
+import ModelStatusBadge from '@/components/ModelStatusBadge'
+import { parseSlash } from '@/lib/slash/parse'
+import { routeSlash, type EphemeralBubble as EBubble } from '@/lib/slash/router'
+import type { ChatTurn } from '@/lib/agent'
 
 interface ChatPageProps {
   params: { userId: string }
@@ -59,6 +64,8 @@ export default function ChatPage({ params }: ChatPageProps) {
   const [inputText, setInputText] = useState('')
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [sending, setSending] = useState(false)
+  const [ephemerals, setEphemerals] = useState<EBubble[]>([])
+  const [slashBusy, setSlashBusy] = useState(false)
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -171,10 +178,34 @@ export default function ChatPage({ params }: ChatPageProps) {
   }, [userId, router, markMessagesRead])
 
   async function sendMessage() {
-    if (!inputText.trim() || !currentUser || sending) return
+    if (!inputText.trim() || !currentUser || sending || slashBusy) return
+    const content = inputText.trim()
+
+    // Slash commands: handled locally, never inserted into Supabase.
+    const slash = parseSlash(content)
+    if (slash) {
+      setInputText('')
+      setSlashBusy(true)
+      try {
+        const turns: ChatTurn[] = messages.map((m) => ({
+          speaker: m.sender_id === currentUser.id ? currentUser.username : contact!.username,
+          text: m.content,
+        }))
+        const bubble = await routeSlash(slash, { messages: turns })
+        if (slash.cmd === 'tone' && bubble.kind === 'text') {
+          // /tone replaces the draft in the input instead of rendering a bubble.
+          setInputText(bubble.body)
+        } else {
+          setEphemerals((prev) => [...prev, bubble])
+        }
+      } finally {
+        setSlashBusy(false)
+      }
+      return
+    }
+
     setSending(true)
     setShowSuggestions(false)
-    const content = inputText.trim()
     setInputText('')
 
     // Optimistic insert
@@ -250,6 +281,13 @@ export default function ChatPage({ params }: ChatPageProps) {
               : `Last seen ${new Date(contact.last_seen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}`}
           </p>
         </div>
+
+        <div className="ml-auto flex items-center gap-2">
+          <ModelStatusBadge />
+          <Link href="/settings/models" className="text-xs text-gray-400 hover:text-gray-700">
+            Settings
+          </Link>
+        </div>
       </div>
 
       {/* Messages area */}
@@ -279,6 +317,9 @@ export default function ChatPage({ params }: ChatPageProps) {
             ))}
           </div>
         ))}
+        {ephemerals.map((b) => (
+          <EphemeralBubble key={b.id} b={b} />
+        ))}
         <div ref={messagesEndRef} />
       </div>
 
@@ -286,8 +327,18 @@ export default function ChatPage({ params }: ChatPageProps) {
       <div className="bg-white border-t border-gray-100 px-4 py-3 flex-shrink-0">
         {showSuggestions && (
           <ChatNowSuggestions
+            messages={messages.map((m) => ({
+              speaker: m.sender_id === currentUser.id ? currentUser.username : contact.username,
+              text: m.content,
+            }))}
+            replyAs={currentUser.username}
             onSelect={(text) => setInputText(text)}
           />
+        )}
+        {slashBusy && (
+          <div className="text-xs text-gray-500 mb-2">
+            Running slash command locally…
+          </div>
         )}
         <div className="flex items-center gap-2">
           <input

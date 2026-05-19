@@ -63,12 +63,13 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
         },
         stopWhen: stepCountIs(5),
       })
-      const fromTool = (toolResults as any[] | undefined)
-        ?.slice()
-        .reverse()
-        .find((t) => t?.toolName === 'generate_replies')
-      const fromToolReplies: string[] | undefined =
-        (fromTool?.output as any)?.replies
+      type ToolResultLike = { toolName?: string; output?: unknown }
+      const list = (toolResults as ToolResultLike[] | undefined) ?? []
+      const fromTool = list.slice().reverse().find((t) => t?.toolName === 'generate_replies')
+      const output = fromTool?.output as { replies?: unknown } | undefined
+      const fromToolReplies: string[] | undefined = Array.isArray(output?.replies)
+        ? (output.replies as unknown[]).map(String)
+        : undefined
       const replies = fromToolReplies ?? tryParseReplies(text) ?? fallbackReplies()
       return { kind: 'suggest', replies }
     }

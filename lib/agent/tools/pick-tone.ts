@@ -1,7 +1,6 @@
 import { tool, generateObject } from 'ai'
 import { z } from 'zod'
 import { webllm } from '@/lib/llm/aisdk-provider'
-import { getActiveModel } from '@/lib/llm/engine'
 
 const Tone = z.enum(['casual', 'formal', 'playful', 'apologetic'])
 
@@ -12,10 +11,10 @@ export const pickTone = tool({
       .array(z.object({ speaker: z.string(), text: z.string() }))
       .min(1),
   }),
+  // Always use base model — structured tone selection needs base instruction-following.
   execute: async ({ history }) => {
-    const active = getActiveModel() ?? 'base'
     const { object } = await generateObject({
-      model: webllm(active),
+      model: webllm('base'),
       schema: z.object({ tone: Tone }),
       prompt:
         `Recent messages:\n${history

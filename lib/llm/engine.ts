@@ -100,10 +100,14 @@ export async function setActiveModel(
   await loadModel(id, onProgress)
 }
 
-export async function openAIChat(body: any): Promise<any> {
+export async function openAIChat(
+  body: Record<string, unknown>,
+): Promise<unknown> {
   const e = ensureEngine()
   if (!activeModel) {
     throw new Error('No active model. Load one in Settings → Models.')
   }
-  return e.chat.completions.create(body)
+  return e.chat.completions.create(
+    body as unknown as Parameters<typeof e.chat.completions.create>[0],
+  )
 }

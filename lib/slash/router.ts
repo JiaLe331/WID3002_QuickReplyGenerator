@@ -55,7 +55,8 @@ export async function routeSlash(
       case 'unknown':
         return bubble('error', `Unknown command: /${s.arg}`)
     }
-  } catch (err: any) {
-    return bubble('error', `Slash command failed: ${err?.message ?? err}`)
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    return bubble('error', `Slash command failed: ${msg}`)
   }
 }
