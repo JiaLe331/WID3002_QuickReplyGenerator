@@ -4,10 +4,26 @@ WASM library. Output goes to public/models/qwen3-1.7b-quickreply-MLC/ so
 Next.js can serve it as a static asset and WebLLM can fetch it from
 http://localhost:3000/models/qwen3-1.7b-quickreply-MLC/.
 
-Prereqs:
-    pip install --pre mlc-llm-nightly mlc-ai-nightly -f https://mlc.ai/wheels
+==============================================================================
+KNOWN ISSUE — local install on Apple Silicon (2026-05):
+  The current mlc-llm-nightly-cpu / mlc-ai-nightly-cpu wheels ship libtvm_runtime.dylib
+  but the mlc_llm_module.dylib was built against a different libtvm.dylib ABI,
+  so `import mlc_llm` fails with:
+    Symbol not found: __ZN3tvm7runtime6detail10LogMessage14level_strings_E
 
-Usage:
+  Workarounds:
+  (a) Run this conversion on Linux (Google Colab works) where wheels are stable:
+        !pip install --pre mlc-llm-nightly mlc-ai-nightly -f https://mlc.ai/wheels
+      Upload backend/model/fused/ then run the three commands below. Download the
+      output dir into public/models/qwen3-1.7b-quickreply-MLC/.
+  (b) Build mlc-llm from source for macOS-arm64 (see docs/training.md).
+
+  Until either path is taken, /settings/models in the app will show the
+  fine-tuned card as not-downloaded and the base Qwen3-1.7B (from the WebLLM
+  prebuilt registry) is used for everything.
+==============================================================================
+
+Usage (once a working mlc_llm is installed):
     python convert_mlc.py
 """
 from __future__ import annotations
