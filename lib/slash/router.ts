@@ -25,6 +25,7 @@ export async function routeSlash(
   s: Slash,
   ctx: { messages: ChatTurn[] },
 ): Promise<EphemeralBubble> {
+  console.log('[routeSlash] start', { cmd: s.cmd, msgs: ctx.messages.length })
   try {
     switch (s.cmd) {
       case 'summarize': {
@@ -57,6 +58,7 @@ export async function routeSlash(
     }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
+    console.error('[routeSlash] threw', err)
     return bubble('error', `Slash command failed: ${msg}`)
   }
 }

@@ -104,6 +104,12 @@ export async function openAIChat(
   body: Record<string, unknown>,
 ): Promise<unknown> {
   const e = ensureEngine()
+  console.log('[engine.openAIChat] call', {
+    activeModel,
+    stream: body.stream,
+    msgCount: Array.isArray(body.messages) ? (body.messages as unknown[]).length : 0,
+    hasTools: Boolean(body.tools),
+  })
   if (!activeModel) {
     throw new Error('No active model. Load one in Settings → Models.')
   }

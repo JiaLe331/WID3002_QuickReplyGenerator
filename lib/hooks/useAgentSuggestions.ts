@@ -13,24 +13,42 @@ export function useAgentSuggestions(messages: ChatTurn[], replyAs: string) {
   const key = JSON.stringify(messages.slice(-3))
 
   useEffect(() => {
-    if (!messages.length) return
+    console.log('[useAgentSuggestions] effect fired', {
+      msgCount: messages.length,
+      replyAs,
+      activeModel: getActiveModel(),
+      key,
+    })
+    if (!messages.length) {
+      console.log('[useAgentSuggestions] no messages — skip')
+      return
+    }
     if (!getActiveModel()) {
+      console.warn('[useAgentSuggestions] no active model — go to /settings/models')
       setError('No model loaded')
       return
     }
-    if (key === lastKey.current) return
+    if (key === lastKey.current) {
+      console.log('[useAgentSuggestions] dedup hit — skip')
+      return
+    }
     lastKey.current = key
 
     let cancelled = false
     setLoading(true)
     setError(null)
 
+    const t0 = performance.now()
+    console.log('[useAgentSuggestions] runAgent start')
     runAgent({ purpose: 'suggest', messages, replyAs })
       .then((o) => {
         if (cancelled) return
+        const ms = Math.round(performance.now() - t0)
+        console.log(`[useAgentSuggestions] runAgent done in ${ms}ms`, o)
         if (o.kind === 'suggest') setSuggestions(o.replies)
       })
       .catch((e) => {
+        console.error('[useAgentSuggestions] runAgent threw', e)
         if (!cancelled) setError(e?.message ?? String(e))
       })
       .finally(() => {

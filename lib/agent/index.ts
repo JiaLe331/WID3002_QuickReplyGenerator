@@ -48,12 +48,39 @@ function tryParseReplies(text: string): string[] | undefined {
 }
 
 export async function runAgent(input: AgentInput): Promise<AgentOutput> {
+  console.log('[runAgent] start', { purpose: input.purpose, ...('messages' in input ? { msgs: input.messages.length } : {}) })
   switch (input.purpose) {
     case 'suggest': {
+      // Auto-summarize when history gets long to fit the 4K context window.
+      let history = input.messages
+      if (history.length > 10) {
+        console.log('[runAgent] history > 10 turns — pre-summarizing older context')
+        const olderTurns = history.slice(0, history.length - 4)
+        const recent = history.slice(-4)
+        try {
+          const exec = summarizeHistory.execute as unknown as (
+            args: { messages: ChatTurn[] },
+            ctx: { toolCallId: string; messages: unknown[] },
+          ) => Promise<{ summary?: string }>
+          const result = await exec(
+            { messages: olderTurns },
+            { toolCallId: 'pre-summary', messages: [] },
+          )
+          const summary = result.summary ?? ''
+          history = [
+            { speaker: 'system', text: `Earlier conversation summary: ${summary}` },
+            ...recent,
+          ]
+          console.log('[runAgent] summary inserted; new history len', history.length)
+        } catch (err) {
+          console.warn('[runAgent] pre-summary failed; using truncated tail', err)
+          history = recent
+        }
+      }
       const { text, toolResults } = await generateText({
         model: webllm('base'),
         system: SYS.suggest(input.replyAs),
-        prompt: JSON.stringify({ history: input.messages, replyAs: input.replyAs }),
+        prompt: JSON.stringify({ history, replyAs: input.replyAs }),
         tools: {
           detect_language: detectLanguage,
           summarize_history: summarizeHistory,
@@ -63,6 +90,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
         },
         stopWhen: stepCountIs(5),
       })
+      console.log('[runAgent] generateText returned', { textLen: text.length, toolCalls: (toolResults as unknown[] | undefined)?.length ?? 0 })
       type ToolResultLike = { toolName?: string; output?: unknown }
       const list = (toolResults as ToolResultLike[] | undefined) ?? []
       const fromTool = list.slice().reverse().find((t) => t?.toolName === 'generate_replies')

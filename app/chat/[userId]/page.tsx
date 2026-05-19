@@ -107,11 +107,10 @@ export default function ChatPage({ params }: ChatPageProps) {
       const msgs = msgData ?? []
       setMessages(msgs)
 
-      // Show suggestions if the last message was received (not sent by current user)
-      const lastMsg = msgs[msgs.length - 1]
-      if (lastMsg && lastMsg.sender_id === userId) {
-        setShowSuggestions(true)
-      }
+      // Show suggestions whenever there's any chat history (was: only after
+      // receiving a message). Keeps the pill bar visible so the user can see
+      // the agent working.
+      if (msgs.length > 0) setShowSuggestions(true)
 
       // Mark all incoming messages as read
       await markMessagesRead(msgs, userId, user.id)
@@ -183,6 +182,7 @@ export default function ChatPage({ params }: ChatPageProps) {
 
     // Slash commands: handled locally, never inserted into Supabase.
     const slash = parseSlash(content)
+    console.log('[sendMessage] input parsed', { content, slash })
     if (slash) {
       setInputText('')
       setSlashBusy(true)
@@ -191,7 +191,9 @@ export default function ChatPage({ params }: ChatPageProps) {
           speaker: m.sender_id === currentUser.id ? currentUser.username : contact!.username,
           text: m.content,
         }))
+        console.log('[sendMessage] routing slash', { cmd: slash.cmd, turns: turns.length })
         const bubble = await routeSlash(slash, { messages: turns })
+        console.log('[sendMessage] slash result', bubble)
         if (slash.cmd === 'tone' && bubble.kind === 'text') {
           // /tone replaces the draft in the input instead of rendering a bubble.
           setInputText(bubble.body)
@@ -205,7 +207,6 @@ export default function ChatPage({ params }: ChatPageProps) {
     }
 
     setSending(true)
-    setShowSuggestions(false)
     setInputText('')
 
     // Optimistic insert
@@ -242,7 +243,6 @@ export default function ChatPage({ params }: ChatPageProps) {
 
   function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     setInputText(e.target.value)
-    if (showSuggestions) setShowSuggestions(false)
   }
 
   if (!currentUser || !contact) {
