@@ -12,6 +12,7 @@ import ChatNowSuggestions from '@/components/ChatNowSuggestions'
 import OnlineIndicator from '@/components/OnlineIndicator'
 import EphemeralBubble from '@/components/EphemeralBubble'
 import ModelStatusBadge from '@/components/ModelStatusBadge'
+import { SLASH_COMMANDS, type SlashCommand } from '@/components/SlashMenu'
 import { parseSlash } from '@/lib/slash/parse'
 import { routeSlash, type EphemeralBubble as EBubble } from '@/lib/slash/router'
 import type { ChatTurn } from '@/lib/agent'
@@ -66,6 +67,7 @@ export default function ChatPage({ params }: ChatPageProps) {
   const [sending, setSending] = useState(false)
   const [ephemerals, setEphemerals] = useState<EBubble[]>([])
   const [slashBusy, setSlashBusy] = useState(false)
+  const [slashIndex, setSlashIndex] = useState(0)
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -234,7 +236,47 @@ export default function ChatPage({ params }: ChatPageProps) {
     setSending(false)
   }
 
+  // Filter slash commands by what the user has typed after `/`.
+  const slashTyping = inputText.trimStart().startsWith('/') && !inputText.includes(' ')
+  const slashFiltered = slashTyping
+    ? SLASH_COMMANDS.filter((c) =>
+        c.cmd.startsWith(inputText.trimStart().slice(1).toLowerCase()),
+      )
+    : []
+
+  function pickSlashCommand(c: SlashCommand) {
+    // For commands that take args, leave a trailing space; otherwise submit immediately.
+    const needsArg = c.cmd === 'translate' || c.cmd === 'tone'
+    setInputText(needsArg ? `/${c.cmd} ` : `/${c.cmd}`)
+    if (!needsArg) {
+      // small defer so React commits the input value first
+      setTimeout(() => sendMessage(), 0)
+    }
+  }
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (slashTyping && slashFiltered.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setSlashIndex((i) => (i + 1) % slashFiltered.length)
+        return
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setSlashIndex((i) => (i - 1 + slashFiltered.length) % slashFiltered.length)
+        return
+      }
+      if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) {
+        e.preventDefault()
+        pickSlashCommand(slashFiltered[slashIndex] ?? slashFiltered[0])
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setInputText('')
+        return
+      }
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       sendMessage()
@@ -243,6 +285,7 @@ export default function ChatPage({ params }: ChatPageProps) {
 
   function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     setInputText(e.target.value)
+    setSlashIndex(0)
   }
 
   if (!currentUser || !contact) {
@@ -338,6 +381,32 @@ export default function ChatPage({ params }: ChatPageProps) {
         {slashBusy && (
           <div className="text-xs text-gray-500 mb-2">
             Running slash command locally…
+          </div>
+        )}
+        {slashTyping && slashFiltered.length > 0 && (
+          <div role="listbox" aria-label="Slash commands"
+               className="mb-2 rounded-lg border bg-white shadow-md overflow-hidden text-sm">
+            {slashFiltered.map((c, i) => (
+              <button
+                type="button"
+                role="option"
+                aria-selected={i === slashIndex}
+                key={c.cmd}
+                onMouseEnter={() => setSlashIndex(i)}
+                onClick={() => pickSlashCommand(c)}
+                className={`w-full text-left px-3 py-2 flex items-baseline gap-3 hover:bg-blue-50 ${
+                  i === slashIndex ? 'bg-blue-50' : ''
+                }`}
+              >
+                <span className="font-mono text-primary font-medium whitespace-nowrap">
+                  {c.hint}
+                </span>
+                <span className="text-gray-500 text-xs truncate">{c.description}</span>
+              </button>
+            ))}
+            <div className="px-3 py-1.5 text-[10px] text-gray-400 border-t bg-gray-50">
+              ↑↓ navigate · Tab/Enter pick · Esc cancel
+            </div>
           </div>
         )}
         <div className="flex items-center gap-2">

@@ -21,27 +21,48 @@ export type AgentOutput =
 // JSON parsing helpers
 // ---------------------------------------------------------------------------
 
+function stripThinking(s: string): string {
+  // Qwen3 emits <think>...</think> before the real answer. Drop it.
+  return s.replace(/<think>[\s\S]*?<\/think>/gi, '').trim()
+}
+
 function stripFences(s: string): string {
   return s.replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim()
 }
 
 function tryParseReplies(text: string): string[] | undefined {
-  const cleaned = stripFences(text)
-  // Try plain JSON first.
+  const noThink = stripThinking(text)
+  const cleaned = stripFences(noThink)
+
+  // Prefer the LAST {"replies":[...]} JSON block in the output.
+  const jsonMatches = [
+    ...cleaned.matchAll(/\{[^{}]*"replies"\s*:\s*\[[\s\S]*?\][^{}]*\}/g),
+  ]
+  for (const m of jsonMatches.reverse()) {
+    try {
+      const obj = JSON.parse(m[0])
+      if (Array.isArray(obj?.replies) && obj.replies.length >= 1) {
+        return obj.replies.slice(0, 3).map(String)
+      }
+    } catch {
+      /* keep trying */
+    }
+  }
+
+  // Try whole-string parse as a top-level array.
   try {
     const obj = JSON.parse(cleaned)
     if (Array.isArray(obj?.replies)) return obj.replies.slice(0, 3).map(String)
     if (Array.isArray(obj)) return obj.slice(0, 3).map(String)
   } catch {
-    /* not JSON — try regex */
+    /* fall through */
   }
-  // Fallback: pull "1. ..." / "- ..." / quoted strings out of free-form text.
+
+  // Last resort: numbered / dashed / quoted lines from free-form text.
   const numbered = [...cleaned.matchAll(/^\s*\d+[.)]\s*(.+?)\s*$/gm)].map((m) => m[1])
   if (numbered.length >= 3) return numbered.slice(0, 3)
   const dashed = [...cleaned.matchAll(/^\s*[-*]\s*(.+?)\s*$/gm)].map((m) => m[1])
   if (dashed.length >= 3) return dashed.slice(0, 3)
-  const quoted = [...cleaned.matchAll(/"([^"]{2,80})"/g)].map((m) => m[1])
-  if (quoted.length >= 3) return quoted.slice(0, 3)
   return undefined
 }
 
@@ -106,17 +127,19 @@ async function runSuggest(input: {
   console.log('[runAgent suggest] step', trace.at(-1))
 
   // Step 3: single LLM call that does tone + reply generation in one shot.
+  // Qwen3 thinks first (<think>...</think>) — kept on for quality. The parser
+  // strips the think block before extracting the JSON reply array.
   const system =
     `You are ${input.replyAs} writing a quick chat reply. ` +
     `Reply language: ${lang}. ` +
     `Be casual and natural. Each reply: under 15 words, varied in intent.\n\n` +
     `Your upcoming calendar (FYI, mention only if relevant):\n${calendar}\n\n` +
-    `Return ONLY raw JSON in this exact shape (no prose, no markdown fences):\n` +
+    `Return ONLY raw JSON in this exact shape — no prose, no markdown fences, no thinking:\n` +
     `{"replies":["reply1","reply2","reply3"]}`
   const userPrompt =
     `Recent conversation:\n${history
       .map((m) => `${m.speaker}: ${m.text}`)
-      .join('\n')}\n\nWhat are 3 short replies ${input.replyAs} could send next?`
+      .join('\n')}\n\nWhat are 3 short replies ${input.replyAs} could send next? Respond with JSON only.`
 
   const { text } = await generateText({
     model: webllm('base'),
@@ -151,7 +174,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
         model: webllm('base'),
         prompt: `Summarize this chat in 1-2 short sentences:\n\n${transcript}\n\nSummary:`,
       })
-      return { kind: 'text', text: text.trim() || '(no summary)' }
+      return { kind: 'text', text: stripThinking(text).trim() || '(no summary)' }
     }
     case 'slash:translate': {
       const last = input.messages.at(-1)?.text ?? ''
@@ -161,7 +184,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
           `Translate the following message to ${input.targetLang}. ` +
           `Reply with ONLY the translated text, no commentary.\n\nMessage:\n${last}`,
       })
-      return { kind: 'text', text: text.trim() }
+      return { kind: 'text', text: stripThinking(text).trim() }
     }
     case 'slash:tone': {
       const { text } = await generateText({
@@ -170,7 +193,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
           `Rewrite the following message in a ${input.style} tone. ` +
           `Reply with ONLY the rewritten text — no commentary, no quotes.\n\nMessage:\n${input.draft}`,
       })
-      return { kind: 'text', text: text.trim() }
+      return { kind: 'text', text: stripThinking(text).trim() }
     }
     case 'slash:calendar':
       return { kind: 'calendar' }
