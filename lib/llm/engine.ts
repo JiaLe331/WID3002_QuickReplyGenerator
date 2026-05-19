@@ -6,8 +6,9 @@ import {
   type AppConfig,
   prebuiltAppConfig,
   deleteModelAllInfoInCache,
+  hasModelInCache,
 } from '@mlc-ai/web-llm'
-import { MODELS, type ModelId } from './registry'
+import { MODELS, modelIds, type ModelId } from './registry'
 
 export type Status = 'not-downloaded' | 'downloading' | 'ready'
 
@@ -98,6 +99,62 @@ export async function setActiveModel(
   onProgress?: (p: InitProgressReport) => void,
 ): Promise<void> {
   await loadModel(id, onProgress)
+}
+
+/**
+ * Refresh the per-model `statuses` map by asking WebLLM which models already
+ * have weights in IndexedDB. Call from any page that wants accurate status
+ * without forcing a load.
+ */
+export async function refreshCachedStatuses(): Promise<Record<ModelId, Status>> {
+  for (const id of modelIds) {
+    try {
+      const cached = await hasModelInCache(MODELS[id].mlcId)
+      if (cached && statuses[id] === 'not-downloaded') {
+        statuses[id] = 'ready'
+      }
+    } catch {
+      /* model not registered yet — ignore */
+    }
+  }
+  return { ...statuses }
+}
+
+/**
+ * On first call after page load, restore the last-active model from
+ * localStorage IF its weights are still cached in the browser. Silent.
+ * Idempotent — safe to call from every component mount.
+ */
+let bootstrapping: Promise<void> | null = null
+export function bootstrapActiveModel(
+  onProgress?: (p: InitProgressReport) => void,
+): Promise<void> {
+  if (activeModel) return Promise.resolve()
+  if (bootstrapping) return bootstrapping
+  if (typeof localStorage === 'undefined') return Promise.resolve()
+
+  bootstrapping = (async () => {
+    await refreshCachedStatuses()
+    const remembered = localStorage.getItem('chatnow.activeModel') as ModelId | null
+    // Prefer the remembered model if cached, else any cached model.
+    const candidate =
+      (remembered && statuses[remembered] === 'ready' && remembered) ||
+      modelIds.find((id) => statuses[id] === 'ready')
+    if (!candidate) {
+      console.log('[engine.bootstrap] no cached model — user must Download from /settings/models')
+      return
+    }
+    console.log('[engine.bootstrap] reloading cached model', candidate)
+    try {
+      await loadModel(candidate, onProgress)
+    } catch (err) {
+      console.error('[engine.bootstrap] reload failed', err)
+    }
+  })()
+  bootstrapping.catch(() => { /* swallow */ }).finally(() => {
+    bootstrapping = null
+  })
+  return bootstrapping
 }
 
 export async function openAIChat(

@@ -1,10 +1,7 @@
-import { generateText, stepCountIs } from 'ai'
+import { generateText } from 'ai'
 import { webllm } from '@/lib/llm/aisdk-provider'
-import { detectLanguage } from './tools/detect-language'
-import { summarizeHistory } from './tools/summarize-history'
-import { pickTone } from './tools/pick-tone'
-import { lookupCalendar, createEvent } from './tools/calendar'
-import { generateReplies } from './tools/generate-replies'
+import { detectLanguageImpl } from './tools/detect-language'
+import { listEvents, addEvent } from '@/lib/calendar/store'
 
 export type ChatTurn = { speaker: string; text: string }
 
@@ -16,98 +13,143 @@ export type AgentInput =
   | { purpose: 'slash:calendar' }
 
 export type AgentOutput =
-  | { kind: 'suggest'; replies: string[] }
+  | { kind: 'suggest'; replies: string[]; trace: string[] }
   | { kind: 'text'; text: string }
   | { kind: 'calendar' }
 
-const SYS = {
-  suggest: (replyAs: string) =>
-    `You are an assistant generating quick reply suggestions for ${replyAs}. ` +
-    `Use tools to detect language, pick tone, optionally consult the calendar, ` +
-    `then call generate_replies as the final step to produce exactly 3 short replies.`,
-  summarize: 'You summarize chats. Call summarize_history once and return the result.',
-  translate: (lang: string) =>
-    `You translate text. First call detect_language on the last message, then translate it to ${lang}. ` +
-    `Reply with only the translated text.`,
-  tone: (style: string) =>
-    `Rewrite the user's draft in a ${style} tone. Reply with only the rewritten text — no commentary.`,
+// ---------------------------------------------------------------------------
+// JSON parsing helpers
+// ---------------------------------------------------------------------------
+
+function stripFences(s: string): string {
+  return s.replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim()
+}
+
+function tryParseReplies(text: string): string[] | undefined {
+  const cleaned = stripFences(text)
+  // Try plain JSON first.
+  try {
+    const obj = JSON.parse(cleaned)
+    if (Array.isArray(obj?.replies)) return obj.replies.slice(0, 3).map(String)
+    if (Array.isArray(obj)) return obj.slice(0, 3).map(String)
+  } catch {
+    /* not JSON — try regex */
+  }
+  // Fallback: pull "1. ..." / "- ..." / quoted strings out of free-form text.
+  const numbered = [...cleaned.matchAll(/^\s*\d+[.)]\s*(.+?)\s*$/gm)].map((m) => m[1])
+  if (numbered.length >= 3) return numbered.slice(0, 3)
+  const dashed = [...cleaned.matchAll(/^\s*[-*]\s*(.+?)\s*$/gm)].map((m) => m[1])
+  if (dashed.length >= 3) return dashed.slice(0, 3)
+  const quoted = [...cleaned.matchAll(/"([^"]{2,80})"/g)].map((m) => m[1])
+  if (quoted.length >= 3) return quoted.slice(0, 3)
+  return undefined
 }
 
 function fallbackReplies(): string[] {
   return ['Sure', 'OK', 'Talk later']
 }
 
-function tryParseReplies(text: string): string[] | undefined {
+// ---------------------------------------------------------------------------
+// suggest pipeline — multi-step, no native tool calls
+// ---------------------------------------------------------------------------
+
+async function summarizeIfLong(messages: ChatTurn[]): Promise<ChatTurn[]> {
+  if (messages.length <= 10) return messages
+  console.log('[runAgent] history > 10 turns — pre-summarizing older context')
+  const older = messages.slice(0, messages.length - 4)
+  const recent = messages.slice(-4)
   try {
-    const parsed = JSON.parse(text)
-    if (Array.isArray(parsed?.replies) && parsed.replies.length === 3) {
-      return parsed.replies.map(String)
-    }
-  } catch { /* ignore */ }
-  return undefined
+    const transcript = older.map((m) => `${m.speaker}: ${m.text}`).join('\n')
+    const { text } = await generateText({
+      model: webllm('base'),
+      prompt: `Summarize this chat in one short sentence:\n${transcript}\n\nSummary:`,
+    })
+    return [
+      { speaker: 'system', text: `Earlier conversation summary: ${text.trim()}` },
+      ...recent,
+    ]
+  } catch (err) {
+    console.warn('[runAgent] pre-summary failed; using truncated tail', err)
+    return recent
+  }
 }
 
+function calendarSnippet(): string {
+  const now = Date.now()
+  const window = listEvents(
+    new Date(now).toISOString(),
+    new Date(now + 7 * 86_400_000).toISOString(),
+  )
+  if (!window.length) return '(no events scheduled in the next 7 days)'
+  return window
+    .slice(0, 5)
+    .map((e) => `- ${e.title} — ${new Date(e.start).toLocaleString()}`)
+    .join('\n')
+}
+
+async function runSuggest(input: {
+  messages: ChatTurn[]
+  replyAs: string
+}): Promise<{ replies: string[]; trace: string[] }> {
+  const trace: string[] = []
+  const history = await summarizeIfLong(input.messages)
+
+  // Step 1: language detection (pure JS).
+  const lastIncoming = [...history].reverse().find((m) => m.speaker !== input.replyAs)?.text ?? ''
+  const lang = detectLanguageImpl(lastIncoming || input.messages.at(-1)?.text || '')
+  trace.push(`detect_language → ${lang}`)
+  console.log('[runAgent suggest] step', trace.at(-1))
+
+  // Step 2: calendar context (pure JS).
+  const calendar = calendarSnippet()
+  trace.push(`lookup_calendar → ${calendar.split('\n').length} events`)
+  console.log('[runAgent suggest] step', trace.at(-1))
+
+  // Step 3: single LLM call that does tone + reply generation in one shot.
+  const system =
+    `You are ${input.replyAs} writing a quick chat reply. ` +
+    `Reply language: ${lang}. ` +
+    `Be casual and natural. Each reply: under 15 words, varied in intent.\n\n` +
+    `Your upcoming calendar (FYI, mention only if relevant):\n${calendar}\n\n` +
+    `Return ONLY raw JSON in this exact shape (no prose, no markdown fences):\n` +
+    `{"replies":["reply1","reply2","reply3"]}`
+  const userPrompt =
+    `Recent conversation:\n${history
+      .map((m) => `${m.speaker}: ${m.text}`)
+      .join('\n')}\n\nWhat are 3 short replies ${input.replyAs} could send next?`
+
+  const { text } = await generateText({
+    model: webllm('base'),
+    system,
+    prompt: userPrompt,
+  })
+  trace.push(`generate_replies → ${text.length} chars`)
+  console.log('[runAgent suggest] raw output', text)
+
+  const replies = tryParseReplies(text) ?? fallbackReplies()
+  return { replies, trace }
+}
+
+// ---------------------------------------------------------------------------
+// runAgent dispatcher
+// ---------------------------------------------------------------------------
+
 export async function runAgent(input: AgentInput): Promise<AgentOutput> {
-  console.log('[runAgent] start', { purpose: input.purpose, ...('messages' in input ? { msgs: input.messages.length } : {}) })
+  console.log('[runAgent] start', {
+    purpose: input.purpose,
+    ...('messages' in input ? { msgs: input.messages.length } : {}),
+  })
   switch (input.purpose) {
     case 'suggest': {
-      // Auto-summarize when history gets long to fit the 4K context window.
-      let history = input.messages
-      if (history.length > 10) {
-        console.log('[runAgent] history > 10 turns — pre-summarizing older context')
-        const olderTurns = history.slice(0, history.length - 4)
-        const recent = history.slice(-4)
-        try {
-          const exec = summarizeHistory.execute as unknown as (
-            args: { messages: ChatTurn[] },
-            ctx: { toolCallId: string; messages: unknown[] },
-          ) => Promise<{ summary?: string }>
-          const result = await exec(
-            { messages: olderTurns },
-            { toolCallId: 'pre-summary', messages: [] },
-          )
-          const summary = result.summary ?? ''
-          history = [
-            { speaker: 'system', text: `Earlier conversation summary: ${summary}` },
-            ...recent,
-          ]
-          console.log('[runAgent] summary inserted; new history len', history.length)
-        } catch (err) {
-          console.warn('[runAgent] pre-summary failed; using truncated tail', err)
-          history = recent
-        }
-      }
-      const { text, toolResults } = await generateText({
-        model: webllm('base'),
-        system: SYS.suggest(input.replyAs),
-        prompt: JSON.stringify({ history, replyAs: input.replyAs }),
-        tools: {
-          detect_language: detectLanguage,
-          summarize_history: summarizeHistory,
-          pick_tone: pickTone,
-          lookup_calendar: lookupCalendar,
-          generate_replies: generateReplies,
-        },
-        stopWhen: stepCountIs(5),
-      })
-      console.log('[runAgent] generateText returned', { textLen: text.length, toolCalls: (toolResults as unknown[] | undefined)?.length ?? 0 })
-      type ToolResultLike = { toolName?: string; output?: unknown }
-      const list = (toolResults as ToolResultLike[] | undefined) ?? []
-      const fromTool = list.slice().reverse().find((t) => t?.toolName === 'generate_replies')
-      const output = fromTool?.output as { replies?: unknown } | undefined
-      const fromToolReplies: string[] | undefined = Array.isArray(output?.replies)
-        ? (output.replies as unknown[]).map(String)
-        : undefined
-      const replies = fromToolReplies ?? tryParseReplies(text) ?? fallbackReplies()
-      return { kind: 'suggest', replies }
+      const out = await runSuggest({ messages: input.messages, replyAs: input.replyAs })
+      console.log('[runAgent] suggest done', out)
+      return { kind: 'suggest', replies: out.replies, trace: out.trace }
     }
     case 'slash:summarize': {
+      const transcript = input.messages.map((m) => `${m.speaker}: ${m.text}`).join('\n')
       const { text } = await generateText({
         model: webllm('base'),
-        system: SYS.summarize,
-        prompt: JSON.stringify({ messages: input.messages }),
-        tools: { summarize_history: summarizeHistory },
-        stopWhen: stepCountIs(2),
+        prompt: `Summarize this chat in 1-2 short sentences:\n\n${transcript}\n\nSummary:`,
       })
       return { kind: 'text', text: text.trim() || '(no summary)' }
     }
@@ -115,19 +157,18 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
       const last = input.messages.at(-1)?.text ?? ''
       const { text } = await generateText({
         model: webllm('base'),
-        system: SYS.translate(input.targetLang),
-        prompt: `Translate to ${input.targetLang}:\n${last}`,
-        tools: { detect_language: detectLanguage },
-        stopWhen: stepCountIs(2),
+        prompt:
+          `Translate the following message to ${input.targetLang}. ` +
+          `Reply with ONLY the translated text, no commentary.\n\nMessage:\n${last}`,
       })
       return { kind: 'text', text: text.trim() }
     }
     case 'slash:tone': {
       const { text } = await generateText({
         model: webllm('base'),
-        system: SYS.tone(input.style),
-        prompt: input.draft,
-        stopWhen: stepCountIs(1),
+        prompt:
+          `Rewrite the following message in a ${input.style} tone. ` +
+          `Reply with ONLY the rewritten text — no commentary, no quotes.\n\nMessage:\n${input.draft}`,
       })
       return { kind: 'text', text: text.trim() }
     }
@@ -136,5 +177,5 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
   }
 }
 
-// Expose createEvent so the calendar UI/agent can reference the same tool name.
-export { createEvent }
+// Re-export so the calendar page can pre-seed events programmatically.
+export { addEvent, listEvents }

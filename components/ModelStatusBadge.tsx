@@ -2,11 +2,16 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { getActiveModel, getStatus } from '@/lib/llm/engine'
+import { getActiveModel, getStatus, bootstrapActiveModel } from '@/lib/llm/engine'
 
 export default function ModelStatusBadge() {
   const [, force] = useState(0)
   useEffect(() => {
+    // Restore last-active model on every page mount so the agent can use it
+    // without the user clicking Download again.
+    bootstrapActiveModel((p) => console.log('[bootstrap]', p.text)).catch((e) =>
+      console.error('[bootstrap] failed', e),
+    )
     const i = setInterval(() => force((t) => t + 1), 1000)
     return () => clearInterval(i)
   }, [])

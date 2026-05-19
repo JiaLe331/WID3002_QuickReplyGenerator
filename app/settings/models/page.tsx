@@ -8,6 +8,8 @@ import {
   getStatus,
   getActiveModel,
   setActiveModel,
+  refreshCachedStatuses,
+  bootstrapActiveModel,
 } from '@/lib/llm/engine'
 import type { InitProgressReport } from '@mlc-ai/web-llm'
 
@@ -22,6 +24,10 @@ export default function ModelsPage() {
   const [, force] = useState(0)
 
   useEffect(() => {
+    refreshCachedStatuses().then(() => force((t) => t + 1))
+    bootstrapActiveModel((p) => console.log('[settings/models bootstrap]', p.text))
+      .then(() => setActive(getActiveModel()))
+      .catch((e) => console.error('[settings/models bootstrap] failed', e))
     setActive(getActiveModel())
     const i = setInterval(() => force((t) => t + 1), 1000)
     return () => clearInterval(i)
