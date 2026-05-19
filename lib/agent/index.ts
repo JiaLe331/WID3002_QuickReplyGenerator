@@ -1,20 +1,12 @@
 import { generateText } from 'ai'
 import { webllm } from '@/lib/llm/aisdk-provider'
-import { listEvents, addEvent } from '@/lib/calendar/store'
+import { listEvents } from '@/lib/calendar/store'
 
 export type ChatTurn = { speaker: string; text: string }
 
-export type AgentInput =
-  | { purpose: 'suggest'; messages: ChatTurn[]; replyAs: string }
-  | { purpose: 'slash:summarize'; messages: ChatTurn[] }
-  | { purpose: 'slash:translate'; messages: ChatTurn[]; targetLang: string }
-  | { purpose: 'slash:tone'; draft: string; style: string }
-  | { purpose: 'slash:calendar' }
+export type AgentInput = { purpose: 'suggest'; messages: ChatTurn[]; replyAs: string }
 
-export type AgentOutput =
-  | { kind: 'suggest'; replies: string[]; trace: string[] }
-  | { kind: 'text'; text: string }
-  | { kind: 'calendar' }
+export type AgentOutput = { kind: 'suggest'; replies: string[]; trace: string[] }
 
 // ---------------------------------------------------------------------------
 // JSON parsing helpers
@@ -48,7 +40,6 @@ function tryParseReplies(text: string): string[] | undefined {
     }
   }
 
-  // Try whole-string parse as a top-level array.
   try {
     const obj = JSON.parse(cleaned)
     if (Array.isArray(obj?.replies)) return obj.replies.slice(0, 3).map(String)
@@ -57,7 +48,6 @@ function tryParseReplies(text: string): string[] | undefined {
     /* fall through */
   }
 
-  // Last resort: numbered / dashed / quoted lines from free-form text.
   const numbered = [...cleaned.matchAll(/^\s*\d+[.)]\s*(.+?)\s*$/gm)].map((m) => m[1])
   if (numbered.length >= 3) return numbered.slice(0, 3)
   const dashed = [...cleaned.matchAll(/^\s*[-*]\s*(.+?)\s*$/gm)].map((m) => m[1])
@@ -70,7 +60,7 @@ function fallbackReplies(): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// suggest pipeline — multi-step, no native tool calls
+// suggest pipeline
 // ---------------------------------------------------------------------------
 
 async function summarizeIfLong(messages: ChatTurn[]): Promise<ChatTurn[]> {
@@ -85,7 +75,7 @@ async function summarizeIfLong(messages: ChatTurn[]): Promise<ChatTurn[]> {
       prompt: `Summarize this chat in one short sentence:\n${transcript}\n\nSummary:`,
     })
     return [
-      { speaker: 'system', text: `Earlier conversation summary: ${text.trim()}` },
+      { speaker: 'system', text: `Earlier conversation summary: ${stripThinking(text).trim()}` },
       ...recent,
     ]
   } catch (err) {
@@ -108,14 +98,13 @@ function calendarSnippet(): string {
 }
 
 function styleProfile(history: ChatTurn[], replyAs: string): string {
-  // Pull the user's own recent messages — these are the writing-style examples.
   const own = history
     .filter((m) => m.speaker === replyAs)
     .slice(-6)
     .map((m) => m.text.trim())
     .filter(Boolean)
-  if (own.length === 0) return '(no prior messages from this user — match the other speaker’s register)'
-  // Quick signals the model can mirror.
+  if (own.length === 0)
+    return '(no prior messages from this user — match the other speaker’s register)'
   const avgLen = Math.round(own.reduce((s, t) => s + t.length, 0) / own.length)
   const usesEmoji = own.some((t) => /\p{Extended_Pictographic}/u.test(t))
   const usesLol = own.some((t) => /\b(lol|lmao|hehe|haha|wkwk)\b/i.test(t))
@@ -139,18 +128,14 @@ async function runSuggest(input: {
   const trace: string[] = []
   const history = await summarizeIfLong(input.messages)
 
-  // Step 1: calendar context (pure JS).
   const calendar = calendarSnippet()
   trace.push(`lookup_calendar → ${calendar.split('\n').length} events`)
   console.log('[runAgent suggest] step', trace.at(-1))
 
-  // Step 2: build a writing-style profile from the user's own past messages.
   const style = styleProfile(input.messages, input.replyAs)
   trace.push('style_profile → built from prior messages')
   console.log('[runAgent suggest] step', trace.at(-1))
 
-  // Step 3: single LLM call. Let the model infer language from context — JS
-  // heuristics misclassify slang and code-switching.
   const system =
     `You are ${input.replyAs} writing a quick chat reply.\n` +
     `LANGUAGE — reply in the same language(s) as the most recent messages. ` +
@@ -191,47 +176,8 @@ async function runSuggest(input: {
 // ---------------------------------------------------------------------------
 
 export async function runAgent(input: AgentInput): Promise<AgentOutput> {
-  console.log('[runAgent] start', {
-    purpose: input.purpose,
-    ...('messages' in input ? { msgs: input.messages.length } : {}),
-  })
-  switch (input.purpose) {
-    case 'suggest': {
-      const out = await runSuggest({ messages: input.messages, replyAs: input.replyAs })
-      console.log('[runAgent] suggest done', out)
-      return { kind: 'suggest', replies: out.replies, trace: out.trace }
-    }
-    case 'slash:summarize': {
-      const transcript = input.messages.map((m) => `${m.speaker}: ${m.text}`).join('\n')
-      const { text } = await generateText({
-        model: webllm('base'),
-        prompt: `Summarize this chat in 1-2 short sentences:\n\n${transcript}\n\nSummary:`,
-      })
-      return { kind: 'text', text: stripThinking(text).trim() || '(no summary)' }
-    }
-    case 'slash:translate': {
-      const last = input.messages.at(-1)?.text ?? ''
-      const { text } = await generateText({
-        model: webllm('base'),
-        prompt:
-          `Translate the following message to ${input.targetLang}. ` +
-          `Reply with ONLY the translated text, no commentary.\n\nMessage:\n${last}`,
-      })
-      return { kind: 'text', text: stripThinking(text).trim() }
-    }
-    case 'slash:tone': {
-      const { text } = await generateText({
-        model: webllm('base'),
-        prompt:
-          `Rewrite the following message in a ${input.style} tone. ` +
-          `Reply with ONLY the rewritten text — no commentary, no quotes.\n\nMessage:\n${input.draft}`,
-      })
-      return { kind: 'text', text: stripThinking(text).trim() }
-    }
-    case 'slash:calendar':
-      return { kind: 'calendar' }
-  }
+  console.log('[runAgent] start', { purpose: input.purpose, msgs: input.messages.length })
+  const out = await runSuggest({ messages: input.messages, replyAs: input.replyAs })
+  console.log('[runAgent] suggest done', out)
+  return { kind: 'suggest', ...out }
 }
-
-// Re-export so the calendar page can pre-seed events programmatically.
-export { addEvent, listEvents }

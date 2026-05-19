@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { runAgent, type ChatTurn } from '@/lib/agent'
 import { getActiveModel } from '@/lib/llm/engine'
 
@@ -9,15 +9,13 @@ export function useAgentSuggestions(messages: ChatTurn[], replyAs: string) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [modelTick, setModelTick] = useState(0)
-  // Each request gets an id. We only commit results from the most-recent id —
-  // so re-runs from React strict mode (or rapid state changes) don't race.
+  const [regenTick, setRegenTick] = useState(0)
   const reqIdRef = useRef(0)
   const lastKeyRef = useRef('')
 
   const key = JSON.stringify(messages.slice(-3))
 
-  // Poll for active-model availability while it's still bootstrapping so the
-  // suggestion bar fires the moment loadModel completes.
+  // Poll for active model while bootstrapping so the bar fires once ready.
   useEffect(() => {
     if (getActiveModel()) return
     const i = setInterval(() => {
@@ -34,22 +32,18 @@ export function useAgentSuggestions(messages: ChatTurn[], replyAs: string) {
       msgCount: messages.length,
       replyAs,
       activeModel: getActiveModel(),
+      regenTick,
       key,
     })
-    if (!messages.length) {
-      console.log('[useAgentSuggestions] no messages — skip')
-      return
-    }
+    if (!messages.length) return
     if (!getActiveModel()) {
-      console.warn('[useAgentSuggestions] no active model yet — will retry when bootstrap finishes')
       setError('No model loaded')
-      // Reset dedup so when the model arrives we will re-run.
       lastKeyRef.current = ''
       return
     }
-    // Clear any prior "no model" error now that one is loaded.
     if (error === 'No model loaded') setError(null)
-    if (key === lastKeyRef.current) {
+    // Skip dedup if user pressed Regenerate.
+    if (regenTick === 0 && key === lastKeyRef.current) {
       console.log('[useAgentSuggestions] dedup hit — skip')
       return
     }
@@ -64,10 +58,7 @@ export function useAgentSuggestions(messages: ChatTurn[], replyAs: string) {
     runAgent({ purpose: 'suggest', messages, replyAs })
       .then((o) => {
         const ms = Math.round(performance.now() - t0)
-        if (myId !== reqIdRef.current) {
-          console.log(`[useAgentSuggestions] stale result ignored (reqId ${myId} vs latest ${reqIdRef.current})`)
-          return
-        }
+        if (myId !== reqIdRef.current) return
         console.log(`[useAgentSuggestions] runAgent done in ${ms}ms`, o)
         if (o.kind === 'suggest') setSuggestions(o.replies)
       })
@@ -79,10 +70,13 @@ export function useAgentSuggestions(messages: ChatTurn[], replyAs: string) {
       .finally(() => {
         if (myId === reqIdRef.current) setLoading(false)
       })
+  }, [key, replyAs, messages, modelTick, regenTick])
 
-    // NO cleanup that toggles a cancelled flag — that's what was killing
-    // legit results in React strict mode. Stale results are filtered by id above.
-  }, [key, replyAs, messages, modelTick])
+  const regenerate = useCallback(() => {
+    // Bypass dedup once, then return to normal dedup behavior.
+    lastKeyRef.current = ''
+    setRegenTick((t) => t + 1)
+  }, [])
 
-  return { suggestions, loading, error }
+  return { suggestions, loading, error, regenerate }
 }
