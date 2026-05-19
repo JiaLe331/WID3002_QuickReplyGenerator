@@ -2,10 +2,14 @@
 Download and preprocess 7 conversational datasets from HuggingFace
 into unified MLX chat JSONL format for quick-reply fine-tuning.
 
+Each training example contains ONE real reply — the model learns reply
+quality/style. At inference, the system prompt asks for 3 varied replies,
+leveraging Qwen3's instruction-following capability.
+
 Datasets:
   1. DailyDialog          (EN, multi-turn)
   2. Empathetic Dialogues  (EN, multi-turn)
-  3. PersonaChat           (EN, multi-candidate)
+  3. PersonaChat           (EN, multi-candidate — each candidate = 1 example)
   4. MultiWOZ 2.2          (EN, multi-turn)
   5. Bitext Customer Svc   (EN, single-turn)
   6. LCCC-base             (ZH, multi-turn, sampled)
@@ -17,7 +21,6 @@ Output: data/train.jsonl, data/valid.jsonl, data/test.jsonl
 import json
 import os
 import random
-import textwrap
 from pathlib import Path
 
 from datasets import load_dataset
@@ -41,29 +44,6 @@ SYSTEM_PROMPT = (
     "Keep each reply under 20 words. Vary the intent across the 3 replies."
 )
 
-GENERIC_FOLLOWUPS = [
-    "Can you tell me more?",
-    "I see, thanks for sharing.",
-    "Got it, let me think about that.",
-    "Interesting, what else?",
-    "Thanks for letting me know!",
-    "Sounds good to me.",
-    "I appreciate that.",
-    "Okay, I understand.",
-    "That makes sense.",
-    "Sure, no problem!",
-    "I'll keep that in mind.",
-    "Good to know, thanks!",
-    "Noted, anything else?",
-    "Fair enough!",
-    "Right, I see your point.",
-    "Let me get back to you on that.",
-    "That's helpful, thank you.",
-    "Absolutely, I agree.",
-    "I'll look into it.",
-    "Great, thanks for the update.",
-]
-
 SEED = 42
 random.seed(SEED)
 
@@ -72,36 +52,16 @@ random.seed(SEED)
 # ---------------------------------------------------------------------------
 
 
-def make_example(context: str, reply1: str, reply2: str, reply3: str) -> dict:
-    """Build a single MLX chat-format example."""
-    assistant_content = f"1. {reply1}\n2. {reply2}\n3. {reply3}"
+def make_example(context: str, reply: str, lang: str = "en") -> dict:
+    """Build a single MLX chat-format example with one real reply."""
     return {
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": context.strip()},
-            {"role": "assistant", "content": assistant_content},
-        ]
+            {"role": "assistant", "content": reply.strip()},
+        ],
+        "lang": lang,
     }
-
-
-def shorten(text: str) -> str:
-    """Return a shortened version: first sentence or first 15 words."""
-    # Try splitting by sentence-ending punctuation
-    for sep in [".", "!", "?"]:
-        idx = text.find(sep)
-        if 0 < idx < len(text) - 1:
-            candidate = text[: idx + 1].strip()
-            if len(candidate.split()) >= 3:
-                return candidate
-    # Fallback: first 15 words
-    words = text.split()
-    if len(words) > 15:
-        return " ".join(words[:15]) + "..."
-    return text
-
-
-def random_followup() -> str:
-    return random.choice(GENERIC_FOLLOWUPS)
 
 
 def save_jsonl(examples: list[dict], path: Path) -> None:
@@ -126,10 +86,10 @@ def context_from_turns(turns: list[str], end_idx: int, window: int = 4) -> str:
 def process_daily_dialog() -> list[dict]:
     """1. DailyDialog — multi-turn EN dialogue."""
     print("\n[1/7] Processing DailyDialog...")
-    ds = load_dataset("li2017dailydialog/daily_dialog", split="train")
+    ds = load_dataset("elricwan/dailydialog", split="train")
     examples = []
     for row in tqdm(ds, desc="DailyDialog"):
-        dialog = row["dialog"]
+        dialog = row["conversation"]
         for i in range(1, len(dialog)):
             reply = dialog[i].strip()
             if len(reply) < 3:
@@ -137,18 +97,15 @@ def process_daily_dialog() -> list[dict]:
             context = context_from_turns(dialog, i)
             if not context.strip():
                 continue
-            examples.append(
-                make_example(context, reply, shorten(reply), random_followup())
-            )
+            examples.append(make_example(context, reply))
     return examples
 
 
 def process_empathetic_dialogues() -> list[dict]:
     """2. Empathetic Dialogues — group by conv_id, multi-turn EN."""
     print("\n[2/7] Processing Empathetic Dialogues...")
-    ds = load_dataset("facebook/empathetic_dialogues", split="train")
+    ds = load_dataset("facebook/empathetic_dialogues", split="train", trust_remote_code=True)
 
-    # Group utterances by conversation
     convos: dict[str, list[str]] = {}
     for row in tqdm(ds, desc="EmpatheticDialogues (grouping)"):
         cid = row["conv_id"]
@@ -158,7 +115,7 @@ def process_empathetic_dialogues() -> list[dict]:
         convos[cid].append(utt)
 
     examples = []
-    for cid, turns in tqdm(convos.items(), desc="EmpatheticDialogues (examples)"):
+    for turns in tqdm(convos.values(), desc="EmpatheticDialogues (examples)"):
         for i in range(1, len(turns)):
             reply = turns[i].strip()
             if len(reply) < 3:
@@ -166,52 +123,40 @@ def process_empathetic_dialogues() -> list[dict]:
             context = context_from_turns(turns, i)
             if not context.strip():
                 continue
-            examples.append(
-                make_example(context, reply, shorten(reply), random_followup())
-            )
+            examples.append(make_example(context, reply))
     return examples
 
 
 def process_personachat() -> list[dict]:
-    """3. PersonaChat — uses multiple candidates for the 3 replies."""
+    """3. PersonaChat — each candidate reply becomes its own training example."""
     print("\n[3/7] Processing PersonaChat...")
-    ds = load_dataset("bavard/personachat_truecased", split="train")
+    ds = load_dataset("AlekseyKorshuk/persona-chat", split="train")
     examples = []
     for row in tqdm(ds, desc="PersonaChat"):
-        history = row["history"]
-        candidates = row["candidates"]
-        if not history or not candidates:
-            continue
+        for utterance in row["utterances"]:
+            history = utterance["history"]
+            candidates = utterance["candidates"]
+            if not history or not candidates:
+                continue
+            context = "\n".join(history[-4:])
+            if not context.strip():
+                continue
+            for candidate in candidates:
+                candidate = candidate.strip()
+                if len(candidate) >= 3:
+                    examples.append(make_example(context, candidate))
 
-        context = "\n".join(history[-4:])
-        if not context.strip():
-            continue
-
-        # True reply is the last candidate
-        true_reply = candidates[-1].strip()
-        if len(true_reply) < 3:
-            continue
-
-        # Pick 2 more from the other candidates (or use fallbacks)
-        other_candidates = [c.strip() for c in candidates[:-1] if len(c.strip()) >= 3]
-        if len(other_candidates) >= 2:
-            picked = random.sample(other_candidates, 2)
-            reply2, reply3 = picked[0], picked[1]
-        elif len(other_candidates) == 1:
-            reply2 = other_candidates[0]
-            reply3 = random_followup()
-        else:
-            reply2 = shorten(true_reply)
-            reply3 = random_followup()
-
-        examples.append(make_example(context, true_reply, reply2, reply3))
+    # Cap to prevent dominating the dataset
+    if len(examples) > 100_000:
+        random.shuffle(examples)
+        examples = examples[:100_000]
     return examples
 
 
 def process_multiwoz() -> list[dict]:
     """4. MultiWOZ 2.2 — task-oriented dialogue, multi-turn EN."""
     print("\n[4/7] Processing MultiWOZ 2.2...")
-    ds = load_dataset("pfb30/multi_woz_v22", split="train")
+    ds = load_dataset("pfb30/multi_woz_v22", split="train", trust_remote_code=True)
     examples = []
     for row in tqdm(ds, desc="MultiWOZ"):
         turns_data = row["turns"]
@@ -224,15 +169,13 @@ def process_multiwoz() -> list[dict]:
             all_turns.append(f"{label}: {utt.strip()}")
 
         for i in range(1, len(all_turns)):
-            reply_text = utterances[i].strip()
-            if len(reply_text) < 3:
+            reply = utterances[i].strip()
+            if len(reply) < 3:
                 continue
             context = context_from_turns(all_turns, i)
             if not context.strip():
                 continue
-            examples.append(
-                make_example(context, reply_text, shorten(reply_text), random_followup())
-            )
+            examples.append(make_example(context, reply))
     return examples
 
 
@@ -248,18 +191,15 @@ def process_bitext() -> list[dict]:
         response = row["response"].strip()
         if len(instruction) < 3 or len(response) < 3:
             continue
-        examples.append(
-            make_example(instruction, response, shorten(response), random_followup())
-        )
+        examples.append(make_example(instruction, response))
     return examples
 
 
 def process_lccc() -> list[dict]:
     """6. LCCC-base — Chinese multi-turn dialogue, sampled."""
     print("\n[6/7] Processing LCCC (Chinese)...")
-    ds = load_dataset("silver/lccc", "base", split="train")
+    ds = load_dataset("silver/lccc", "base", split="train", trust_remote_code=True)
 
-    # Sample max 50,000 dialogues
     indices = list(range(len(ds)))
     if len(indices) > 50_000:
         random.shuffle(indices)
@@ -268,10 +208,7 @@ def process_lccc() -> list[dict]:
     examples = []
     for idx in tqdm(indices, desc="LCCC"):
         row = ds[idx]
-        dialog = row["dialog"]
-        # LCCC dialogs may be character-tokenized with spaces — rejoin
-        dialog = ["".join(utt.split()) for utt in dialog]
-
+        dialog = ["".join(utt.split()) for utt in row["dialog"]]
         for i in range(1, len(dialog)):
             reply = dialog[i].strip()
             if len(reply) < 3:
@@ -279,63 +216,20 @@ def process_lccc() -> list[dict]:
             context = context_from_turns(dialog, i)
             if not context.strip():
                 continue
-            examples.append(
-                make_example(context, reply, shorten(reply), random_followup())
-            )
+            examples.append(make_example(context, reply, lang="zh"))
     return examples
 
 
 def process_malay_qa() -> list[dict]:
-    """7. Malay QA — try mesolitica datasets with common column patterns."""
+    """7. Malay QA — mesolitica/Malaysian-SFT force_malay split."""
     print("\n[7/7] Processing Malay QA...")
-
-    ds = None
-    input_col = None
-    output_col = None
-
-    # Try primary dataset first
     try:
-        ds = load_dataset("mesolitica/mixtral-malaysian-general-qa", split="train")
-        print("  Loaded mesolitica/mixtral-malaysian-general-qa")
+        ds = load_dataset("mesolitica/Malaysian-SFT", split="force_malay")
+        print(f"  Loaded mesolitica/Malaysian-SFT (force_malay), {len(ds):,} rows")
     except Exception as e:
-        print(f"  Primary dataset failed: {e}")
-        try:
-            ds = load_dataset("mesolitica/malay-dataset", split="train")
-            print("  Loaded mesolitica/malay-dataset (fallback)")
-        except Exception as e2:
-            print(f"  Fallback dataset also failed: {e2}")
-            print("  Skipping Malay QA dataset.")
-            return []
+        print(f"  ERROR: {e}\n  Skipping Malay QA dataset.")
+        return []
 
-    # Detect column pattern
-    cols = ds.column_names
-    print(f"  Available columns: {cols}")
-
-    col_pairs = [
-        ("instruction", "output"),
-        ("question", "answer"),
-        ("input", "output"),
-        ("instruction", "response"),
-        ("prompt", "response"),
-        ("prompt", "completion"),
-    ]
-    for in_c, out_c in col_pairs:
-        if in_c in cols and out_c in cols:
-            input_col, output_col = in_c, out_c
-            break
-
-    if input_col is None:
-        # Last resort: take first two text-like columns
-        text_cols = [c for c in cols if c not in ("id", "idx", "index")]
-        if len(text_cols) >= 2:
-            input_col, output_col = text_cols[0], text_cols[1]
-        else:
-            print(f"  Could not determine column mapping from {cols}. Skipping.")
-            return []
-
-    print(f"  Using columns: {input_col} -> {output_col}")
-
-    # Sample max 15,000
     indices = list(range(len(ds)))
     if len(indices) > 15_000:
         random.shuffle(indices)
@@ -344,13 +238,11 @@ def process_malay_qa() -> list[dict]:
     examples = []
     for idx in tqdm(indices, desc="MalayQA"):
         row = ds[idx]
-        inp = str(row[input_col]).strip()
-        out = str(row[output_col]).strip()
+        inp = str(row["input"]).strip()
+        out = str(row["output"]).strip()
         if len(inp) < 3 or len(out) < 3:
             continue
-        examples.append(
-            make_example(inp, out, shorten(out), random_followup())
-        )
+        examples.append(make_example(inp, out, lang="ms"))
     return examples
 
 
@@ -369,59 +261,68 @@ PROCESSORS = {
 }
 
 
-def main():
-    print("=" * 60)
-    print("Quick Reply Generator — Data Preparation Pipeline")
-    print("=" * 60)
-
-    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-
-    all_examples = []
-    summary = {}
-
-    for name, processor in PROCESSORS.items():
-        try:
-            examples = processor()
-        except Exception as e:
-            print(f"  ERROR processing {name}: {e}")
-            examples = []
-
-        save_jsonl(examples, PROCESSED_DIR / f"{name}.jsonl")
-        summary[name] = len(examples)
-        all_examples.extend(examples)
-
-    # Shuffle and split 90/5/5
+def combine_and_split() -> None:
     print("\n" + "=" * 60)
     print("Combining and splitting...")
+    all_examples = []
+    for jsonl_path in sorted(PROCESSED_DIR.glob("*.jsonl")):
+        with open(jsonl_path, "r", encoding="utf-8") as f:
+            lines = [json.loads(l) for l in f if l.strip()]
+        print(f"  Loaded {len(lines):>8,} <- {jsonl_path.name}")
+        all_examples.extend(lines)
+
     random.seed(SEED)
     random.shuffle(all_examples)
 
     n = len(all_examples)
     n_train = int(n * 0.90)
     n_valid = int(n * 0.05)
-    # n_test = remainder
 
-    train_data = all_examples[:n_train]
-    valid_data = all_examples[n_train : n_train + n_valid]
-    test_data = all_examples[n_train + n_valid :]
+    save_jsonl(all_examples[:n_train], DATA_DIR / "train.jsonl")
+    save_jsonl(all_examples[n_train : n_train + n_valid], DATA_DIR / "valid.jsonl")
+    save_jsonl(all_examples[n_train + n_valid :], DATA_DIR / "test.jsonl")
 
-    save_jsonl(train_data, DATA_DIR / "train.jsonl")
-    save_jsonl(valid_data, DATA_DIR / "valid.jsonl")
-    save_jsonl(test_data, DATA_DIR / "test.jsonl")
-
-    # Summary
-    print("\n" + "=" * 60)
-    print("SUMMARY")
-    print("=" * 60)
-    for name, count in summary.items():
-        print(f"  {name:30s} {count:>8,}")
-    print(f"  {'─' * 40}")
-    print(f"  {'TOTAL':30s} {n:>8,}")
-    print(f"  {'train':30s} {len(train_data):>8,}")
-    print(f"  {'valid':30s} {len(valid_data):>8,}")
-    print(f"  {'test':30s} {len(test_data):>8,}")
+    print(f"\n  {'TOTAL':30s} {n:>8,}")
+    print(f"  {'train':30s} {n_train:>8,}")
+    print(f"  {'valid':30s} {n_valid:>8,}")
+    print(f"  {'test':30s} {n - n_train - n_valid:>8,}")
     print("=" * 60)
     print("Done!")
+
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--only", nargs="+", metavar="DATASET",
+        help=f"Re-run specific datasets only. Choices: {list(PROCESSORS)}"
+    )
+    parser.add_argument(
+        "--combine-only", action="store_true",
+        help="Skip all processors — just re-merge existing processed/*.jsonl into splits"
+    )
+    args = parser.parse_args()
+
+    print("=" * 60)
+    print("Quick Reply Generator — Data Preparation Pipeline")
+    print("=" * 60)
+
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+
+    if not args.combine_only:
+        to_run = args.only if args.only else list(PROCESSORS)
+        for name in to_run:
+            if name not in PROCESSORS:
+                print(f"  Unknown dataset: {name}. Choices: {list(PROCESSORS)}")
+                continue
+            try:
+                examples = PROCESSORS[name]()
+            except Exception as e:
+                print(f"  ERROR processing {name}: {e}")
+                examples = []
+            save_jsonl(examples, PROCESSED_DIR / f"{name}.jsonl")
+
+    combine_and_split()
 
 
 if __name__ == "__main__":

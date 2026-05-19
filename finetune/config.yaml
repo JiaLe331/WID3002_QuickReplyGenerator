@@ -1,22 +1,28 @@
-# LoRA Fine-Tuning Config for Qwen3.5-2B Quick Reply Generator
+# LoRA Fine-Tuning Config for Qwen3-2B Quick Reply Generator
 model: Qwen/Qwen3-2B
 train: true
 data: ./data
 adapter_path: ./model/adapters
 
 # Training hyperparameters
-iters: 1000
-batch_size: 2
-learning_rate: 1e-5
+iters: 800
+batch_size: 1
 steps_per_report: 10
 steps_per_eval: 100
 val_batches: 25
 save_every: 200
 
-# LoRA parameters
-lora_rank: 8
-lora_alpha: 16
+# Learning rate with cosine decay (starts 1e-5, decays to 1e-6)
+lr_schedule:
+  name: cosine_decay
+  warmup: 100
+  arguments: [1e-5, 800, 1e-6]
+
+# LoRA parameters (reduced rank to limit overfitting)
+lora_rank: 4
+lora_alpha: 8
 num_layers: 16
 
 # Memory optimization for Apple Silicon
 grad_checkpoint: true
+max_seq_length: 512
