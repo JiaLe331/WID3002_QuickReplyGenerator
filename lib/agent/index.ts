@@ -159,7 +159,13 @@ async function runSuggest(input: {
     `Never translate. Never switch languages.\n\n` +
     `STYLE — write like ${input.replyAs} writes. Match their length, casing, ` +
     `punctuation, slang, emoji use, and laugh markers exactly.\n${style}\n\n` +
-    `Each reply: under 15 words, natural for this user, varied in intent.\n\n` +
+    `Produce THREE replies that take DIFFERENT conversational moves. Pick three ` +
+    `moves that genuinely fit this moment — examples of move types (not a fixed ` +
+    `recipe): a direct response/acknowledgement, a clarifying or follow-up ` +
+    `question, a proposal/suggestion/idea, an opinion or reaction, a redirect to ` +
+    `a different angle. The three replies must not paraphrase each other. ` +
+    `Each one a different KIND of move.\n\n` +
+    `Each reply: under 15 words, natural for this user.\n\n` +
     `Upcoming calendar (FYI, mention only if relevant):\n${calendar}\n\n` +
     `Return ONLY raw JSON in this exact shape — no prose, no markdown fences:\n` +
     `{"replies":["reply1","reply2","reply3"]}`
