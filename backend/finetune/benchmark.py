@@ -20,7 +20,7 @@ from mlx_lm import generate, load
 from mlx_lm.sample_utils import make_sampler
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-MODEL_NAME = "Qwen/Qwen3-2B"
+MODEL_NAME = "Qwen/Qwen3-1.7B"
 ADAPTER_PATH = str(PROJECT_ROOT / "model" / "adapters")
 RESULTS_PATH = Path(__file__).resolve().parent / "benchmark_results.json"
 

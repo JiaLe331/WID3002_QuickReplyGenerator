@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).parent.parent
-MODEL_PATH = "Qwen/Qwen3-2B"
+MODEL_PATH = "Qwen/Qwen3-1.7B"
 ADAPTER_PATH = PROJECT_ROOT / "model" / "adapters"
 FUSED_PATH = PROJECT_ROOT / "model" / "fused"
 GGUF_PATH = PROJECT_ROOT / "model" / "fused" / "quick-reply-qwen3-2b.gguf"

@@ -1,5 +1,5 @@
-# LoRA Fine-Tuning Config for Qwen3-2B Quick Reply Generator
-model: Qwen/Qwen3-2B
+# LoRA Fine-Tuning Config for Qwen3-1.7B Quick Reply Generator
+model: Qwen/Qwen3-1.7B
 train: true
 data: ./data
 adapter_path: ./model/adapters

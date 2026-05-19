@@ -10,7 +10,7 @@ Usage:
 import argparse
 from mlx_lm import load, generate
 
-MODEL_PATH = "Qwen/Qwen3-2B"
+MODEL_PATH = "Qwen/Qwen3-1.7B"
 ADAPTER_PATH = "./model/adapters"
 
 SYSTEM_PROMPT = (

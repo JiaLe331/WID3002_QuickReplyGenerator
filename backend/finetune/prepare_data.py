@@ -104,7 +104,7 @@ def process_daily_dialog() -> list[dict]:
 def process_empathetic_dialogues() -> list[dict]:
     """2. Empathetic Dialogues — group by conv_id, multi-turn EN."""
     print("\n[2/7] Processing Empathetic Dialogues...")
-    ds = load_dataset("facebook/empathetic_dialogues", split="train", trust_remote_code=True)
+    ds = load_dataset("facebook/empathetic_dialogues", split="train")
 
     convos: dict[str, list[str]] = {}
     for row in tqdm(ds, desc="EmpatheticDialogues (grouping)"):
@@ -156,7 +156,7 @@ def process_personachat() -> list[dict]:
 def process_multiwoz() -> list[dict]:
     """4. MultiWOZ 2.2 — task-oriented dialogue, multi-turn EN."""
     print("\n[4/7] Processing MultiWOZ 2.2...")
-    ds = load_dataset("pfb30/multi_woz_v22", split="train", trust_remote_code=True)
+    ds = load_dataset("pfb30/multi_woz_v22", split="train")
     examples = []
     for row in tqdm(ds, desc="MultiWOZ"):
         turns_data = row["turns"]
@@ -198,7 +198,7 @@ def process_bitext() -> list[dict]:
 def process_lccc() -> list[dict]:
     """6. LCCC-base — Chinese multi-turn dialogue, sampled."""
     print("\n[6/7] Processing LCCC (Chinese)...")
-    ds = load_dataset("silver/lccc", "base", split="train", trust_remote_code=True)
+    ds = load_dataset("silver/lccc", "base", split="train")
 
     indices = list(range(len(ds)))
     if len(indices) > 50_000:

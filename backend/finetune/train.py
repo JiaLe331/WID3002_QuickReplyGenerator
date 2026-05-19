@@ -1,5 +1,5 @@
 """
-LoRA fine-tuning launcher for Qwen3.5-2B using mlx-lm.
+LoRA fine-tuning launcher for Qwen3-1.7B using mlx-lm.
 
 Usage:
     python finetune/train.py                    # Use config.yaml defaults
@@ -34,7 +34,7 @@ def run_test():
     """Evaluate adapter on test set."""
     cmd = [
         sys.executable, "-m", "mlx_lm.lora",
-        "--model", "Qwen/Qwen3-2B",
+        "--model", "Qwen/Qwen3-1.7B",
         "--adapter-path", str(PROJECT_ROOT / "model" / "adapters"),
         "--data", str(PROJECT_ROOT / "data"),
         "--test",

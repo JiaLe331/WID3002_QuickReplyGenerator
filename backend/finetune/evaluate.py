@@ -36,7 +36,7 @@ TEST_DATA_PATH = PROJECT_ROOT / "data" / "test.jsonl"
 RESULTS_PATH_BASE = Path(__file__).resolve().parent / "eval_results_base.json"
 RESULTS_PATH_FT = Path(__file__).resolve().parent / "eval_results_finetuned.json"
 
-MODEL_NAME = "Qwen/Qwen3-2B"
+MODEL_NAME = "Qwen/Qwen3-1.7B"
 ADAPTER_PATH = str(PROJECT_ROOT / "model" / "adapters")
 
 

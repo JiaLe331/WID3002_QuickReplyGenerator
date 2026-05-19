@@ -44,3 +44,20 @@ venv/
 *.session
 
 .claude
+
+*.venv/
+
+# training artifacts (large, keep local)
+backend/logs/
+backend/data/processed/
+backend/data/train.jsonl
+backend/data/valid.jsonl
+backend/data/test.jsonl
+backend/model/adapters/*.safetensors
+backend/model/fused/
+public/models/**/*.bin
+public/models/**/*.wasm
+public/models/**/ndarray-cache.json
+# playwright
+test-results/
+playwright-report/
