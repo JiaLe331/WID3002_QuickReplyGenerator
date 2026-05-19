@@ -1,0 +1,316 @@
+'use client'
+
+export const dynamic = 'force-dynamic'
+
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { supabase } from '@/lib/supabase'
+import { User, Message } from '@/lib/types'
+import MessageBubble from '@/components/MessageBubble'
+import ChatNowSuggestions from '@/components/ChatNowSuggestions'
+import OnlineIndicator from '@/components/OnlineIndicator'
+
+interface ChatPageProps {
+  params: { userId: string }
+}
+
+function getInitials(username: string): string {
+  return username
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
+}
+
+function formatDateLabel(dateString: string): string {
+  const date = new Date(dateString)
+  const now = new Date()
+  if (date.toDateString() === now.toDateString()) return 'Today'
+  const yesterday = new Date(now)
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
+  return date.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+function groupMessagesByDate(messages: Message[]): Map<string, Message[]> {
+  const map = new Map<string, Message[]>()
+  for (const msg of messages) {
+    const key = new Date(msg.created_at).toDateString()
+    if (!map.has(key)) map.set(key, [])
+    map.get(key)!.push(msg)
+  }
+  return map
+}
+
+const AVATAR_COLORS = ['bg-blue-500', 'bg-violet-500', 'bg-emerald-500', 'bg-rose-500']
+function avatarColor(username: string): string {
+  return AVATAR_COLORS[username.charCodeAt(0) % AVATAR_COLORS.length]
+}
+
+export default function ChatPage({ params }: ChatPageProps) {
+  const { userId } = params
+  const router = useRouter()
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [contact, setContact] = useState<User | null>(null)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [inputText, setInputText] = useState('')
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [sending, setSending] = useState(false)
+
+  // Auto-scroll on new messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  const markMessagesRead = useCallback(async (msgs: Message[], senderId: string, receiverId: string) => {
+    const unreadIds = msgs
+      .filter((m) => m.sender_id === senderId && m.receiver_id === receiverId && !m.is_read)
+      .map((m) => m.id)
+    if (unreadIds.length > 0) {
+      await supabase.from('messages').update({ is_read: true, is_delivered: true }).in('id', unreadIds)
+    }
+  }, [])
+
+  useEffect(() => {
+    const stored = sessionStorage.getItem('chatnow_user')
+    if (!stored) { router.push('/login'); return }
+    const user = JSON.parse(stored) as User
+    setCurrentUser(user)
+
+    async function init() {
+      // Fetch contact info
+      const { data: contactData } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', userId)
+        .single()
+      if (contactData) setContact(contactData)
+
+      // Fetch message history
+      const { data: msgData } = await supabase
+        .from('messages')
+        .select('*')
+        .or(
+          `and(sender_id.eq.${user.id},receiver_id.eq.${userId}),and(sender_id.eq.${userId},receiver_id.eq.${user.id})`
+        )
+        .order('created_at', { ascending: true })
+      const msgs = msgData ?? []
+      setMessages(msgs)
+
+      // Show suggestions if the last message was received (not sent by current user)
+      const lastMsg = msgs[msgs.length - 1]
+      if (lastMsg && lastMsg.sender_id === userId) {
+        setShowSuggestions(true)
+      }
+
+      // Mark all incoming messages as read
+      await markMessagesRead(msgs, userId, user.id)
+    }
+
+    init()
+
+    // Realtime: new incoming messages
+    const chatChannel = supabase
+      .channel(`chat-${[user.id, userId].sort().join('-')}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `receiver_id=eq.${user.id}`,
+        },
+        async (payload) => {
+          const newMsg = payload.new as Message
+          if (newMsg.sender_id !== userId) return
+          setMessages((prev) => [...prev, newMsg])
+          setShowSuggestions(true)
+          // Mark as read immediately — chat is open
+          await supabase
+            .from('messages')
+            .update({ is_read: true, is_delivered: true })
+            .eq('id', newMsg.id)
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'messages',
+        },
+        (payload) => {
+          const updated = payload.new as Message
+          setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)))
+        }
+      )
+      .subscribe()
+
+    // Realtime: contact online status
+    const contactChannel = supabase
+      .channel(`contact-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'users',
+          filter: `id=eq.${userId}`,
+        },
+        (payload) => setContact(payload.new as User)
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(chatChannel)
+      supabase.removeChannel(contactChannel)
+    }
+  }, [userId, router, markMessagesRead])
+
+  async function sendMessage() {
+    if (!inputText.trim() || !currentUser || sending) return
+    setSending(true)
+    setShowSuggestions(false)
+    const content = inputText.trim()
+    setInputText('')
+
+    // Optimistic insert
+    const optimisticId = crypto.randomUUID()
+    const optimistic: Message = {
+      id: optimisticId,
+      sender_id: currentUser.id,
+      receiver_id: userId,
+      content,
+      is_delivered: false,
+      is_read: false,
+      created_at: new Date().toISOString(),
+    }
+    setMessages((prev) => [...prev, optimistic])
+
+    const { data, error } = await supabase
+      .from('messages')
+      .insert({ sender_id: currentUser.id, receiver_id: userId, content })
+      .select()
+      .single()
+
+    if (!error && data) {
+      setMessages((prev) => prev.map((m) => (m.id === optimisticId ? data : m)))
+    }
+    setSending(false)
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      sendMessage()
+    }
+  }
+
+  function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setInputText(e.target.value)
+    if (showSuggestions) setShowSuggestions(false)
+  }
+
+  if (!currentUser || !contact) {
+    return (
+      <div className="flex h-full items-center justify-center bg-chatBg">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    )
+  }
+
+  const grouped = groupMessagesByDate(messages)
+
+  return (
+    <div className="flex flex-col h-full bg-chatBg">
+      {/* Chat header */}
+      <div className="bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3 flex-shrink-0 shadow-sm">
+        {/* Back button (mobile) */}
+        <Link href="/chat" className="md:hidden p-1 -ml-1 text-gray-500 hover:text-gray-800 cursor-pointer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M12 5l-7 7 7 7" />
+          </svg>
+        </Link>
+
+        <div className="relative flex-shrink-0">
+          <div className={`w-10 h-10 rounded-full ${avatarColor(contact.username)} flex items-center justify-center text-white font-bold text-sm`}>
+            {getInitials(contact.username)}
+          </div>
+          <OnlineIndicator isOnline={contact.is_online} />
+        </div>
+
+        <div>
+          <p className="font-semibold text-gray-900">{contact.username}</p>
+          <p className="text-xs text-gray-400">
+            {contact.is_online
+              ? 'Online'
+              : `Last seen ${new Date(contact.last_seen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}`}
+          </p>
+        </div>
+      </div>
+
+      {/* Messages area */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 scrollbar-thin">
+        {messages.length === 0 && (
+          <div className="text-center text-gray-400 text-sm mt-8">
+            No messages yet. Say hello!
+          </div>
+        )}
+        {Array.from(grouped.entries()).map(([dateKey, msgs]) => (
+          <div key={dateKey}>
+            {/* Date separator */}
+            <div className="flex items-center gap-3 my-4">
+              <div className="flex-1 h-px bg-gray-200" />
+              <span className="text-xs text-gray-400 bg-chatBg px-2 font-medium">
+                {formatDateLabel(msgs[0].created_at)}
+              </span>
+              <div className="flex-1 h-px bg-gray-200" />
+            </div>
+
+            {msgs.map((msg) => (
+              <MessageBubble
+                key={msg.id}
+                message={msg}
+                isSent={msg.sender_id === currentUser.id}
+              />
+            ))}
+          </div>
+        ))}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input area */}
+      <div className="bg-white border-t border-gray-100 px-4 py-3 flex-shrink-0">
+        {showSuggestions && (
+          <ChatNowSuggestions
+            onSelect={(text) => setInputText(text)}
+          />
+        )}
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={inputText}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            placeholder="Type a message..."
+            className="flex-1 bg-gray-100 rounded-full px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+          />
+          <button
+            onClick={sendMessage}
+            disabled={!inputText.trim() || sending}
+            aria-label="Send message"
+            className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white disabled:opacity-40 hover:bg-blue-600 active:scale-95 transition-all duration-150 cursor-pointer flex-shrink-0"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
