@@ -97,14 +97,24 @@ function calendarSnippet(): string {
     .join('\n')
 }
 
-function styleProfile(history: ChatTurn[], replyAs: string): string {
+interface Profile {
+  block: string
+  ownCount: number
+}
+
+function styleProfile(history: ChatTurn[], replyAs: string): Profile {
   const own = history
     .filter((m) => m.speaker === replyAs)
     .slice(-6)
     .map((m) => m.text.trim())
     .filter(Boolean)
-  if (own.length === 0)
-    return '(no prior messages from this user — match the other speaker’s register)'
+  if (own.length === 0) {
+    return {
+      ownCount: 0,
+      block:
+        '(no prior messages from this user — fall back to matching the other speaker’s language and register)',
+    }
+  }
   const avgLen = Math.round(own.reduce((s, t) => s + t.length, 0) / own.length)
   const usesEmoji = own.some((t) => /\p{Extended_Pictographic}/u.test(t))
   const usesLol = own.some((t) => /\b(lol|lmao|hehe|haha|wkwk)\b/i.test(t))
@@ -118,7 +128,10 @@ function styleProfile(history: ChatTurn[], replyAs: string): string {
     usesEllipsis ? 'uses ellipses' : 'no ellipses',
   ].join(', ')
   const samples = own.map((t) => `  • ${t}`).join('\n')
-  return `Examples of how ${replyAs} writes:\n${samples}\nStyle signals: ${signals}`
+  return {
+    ownCount: own.length,
+    block: `Examples of how ${replyAs} writes:\n${samples}\nStyle signals: ${signals}`,
+  }
 }
 
 async function runSuggest(input: {
@@ -127,23 +140,38 @@ async function runSuggest(input: {
 }): Promise<{ replies: string[]; trace: string[] }> {
   const trace: string[] = []
   const history = await summarizeIfLong(input.messages)
+  trace.push(
+    input.messages.length > 10
+      ? `history → ${input.messages.length} turns total; older summarized + last 4 kept verbatim`
+      : `history → ${input.messages.length} turns sent verbatim (max 10 before summarization)`,
+  )
+  console.log('[runAgent suggest] step', trace.at(-1))
 
   const calendar = calendarSnippet()
   trace.push(`lookup_calendar → ${calendar.split('\n').length} events`)
   console.log('[runAgent suggest] step', trace.at(-1))
 
   const style = styleProfile(input.messages, input.replyAs)
-  trace.push('style_profile → built from prior messages')
+  trace.push(
+    `style_profile → built from ${style.ownCount} prior message(s) by ${input.replyAs}`,
+  )
   console.log('[runAgent suggest] step', trace.at(-1))
+
+  const langRule =
+    style.ownCount > 0
+      ? `LANGUAGE — write in the SAME language(s) ${input.replyAs} uses in the ` +
+        `examples below. ${input.replyAs}'s language is the source of truth. ` +
+        `Even if the other speaker writes in a different language, you reply in ` +
+        `${input.replyAs}'s language. Preserve their slang, code-switching, rojak ` +
+        `mix, particles (lah, lor, leh, etc.). Never translate.`
+      : `LANGUAGE — reply in the same language(s) as the most recent messages. ` +
+        `Match exactly including slang and code-switching. Never translate.`
 
   const system =
     `You are ${input.replyAs} writing a quick chat reply.\n` +
-    `LANGUAGE — reply in the same language(s) as the most recent messages. ` +
-    `Match exactly: if they are in Malay or English-Malay rojak, reply the same way. ` +
-    `If Chinese, reply in Chinese. If English with slang, keep the slang. ` +
-    `Never translate. Never switch languages.\n\n` +
+    `${langRule}\n\n` +
     `STYLE — write like ${input.replyAs} writes. Match their length, casing, ` +
-    `punctuation, slang, emoji use, and laugh markers exactly.\n${style}\n\n` +
+    `punctuation, slang, emoji use, and laugh markers exactly.\n${style.block}\n\n` +
     `Produce THREE replies that take DIFFERENT conversational moves. Pick three ` +
     `moves that genuinely fit this moment — examples of move types (not a fixed ` +
     `recipe): a direct response/acknowledgement, a clarifying or follow-up ` +
