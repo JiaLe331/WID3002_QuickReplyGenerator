@@ -180,7 +180,26 @@ export default function ChatPage({ params }: ChatPageProps) {
 
   async function sendMessage() {
     if (!inputText.trim() || !currentUser || sending || slashBusy) return
-    const content = inputText.trim()
+    let content = inputText.trim()
+
+    // If the user typed a slash-prefix that uniquely matches one command (e.g.
+    // /su -> /summarize), auto-complete it before routing. Mirrors the menu's
+    // behaviour when the user clicks Send instead of pressing Enter.
+    const isSlashPrefix = content.startsWith('/') && !content.includes(' ')
+    if (isSlashPrefix) {
+      const typed = content.slice(1).toLowerCase()
+      const matches = SLASH_COMMANDS.filter((c) => c.cmd.startsWith(typed))
+      if (matches.length === 1) {
+        const c = matches[0]
+        const needsArg = c.cmd === 'translate' || c.cmd === 'tone'
+        if (needsArg) {
+          // Fill the input and wait for the user to add the argument.
+          setInputText(`/${c.cmd} `)
+          return
+        }
+        content = `/${c.cmd}`
+      }
+    }
 
     // Slash commands: handled locally, never inserted into Supabase.
     const slash = parseSlash(content)
