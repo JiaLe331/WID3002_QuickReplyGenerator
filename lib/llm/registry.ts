@@ -2,31 +2,27 @@ export type ModelId = 'base' | 'finetuned'
 
 export interface ModelConfig {
   id: ModelId
-  mlcId: string
+  /** Model identifier the FastAPI server understands (`/v1/models`). */
+  serverModelId: string
   label: string
-  sizeMB: number
-  /** Local URL prefix served from public/ for non-registry models. */
-  modelUrl?: string
-  /** WASM library URL for non-registry models. */
-  modelLib?: string
 }
 
 export const MODELS: Record<ModelId, ModelConfig> = {
   base: {
     id: 'base',
-    mlcId: 'Qwen3-1.7B-q4f16_1-MLC',
-    label: 'Qwen3-1.7B (base)',
-    sizeMB: 1024,
+    serverModelId: 'qwen3-4b-base',
+    label: 'Qwen3-4B (base)',
   },
   finetuned: {
     id: 'finetuned',
-    mlcId: 'Qwen3-1.7B-quickreply-q4f16_1-MLC',
-    label: 'Qwen3-1.7B (fine-tuned)',
-    sizeMB: 1024,
-    modelUrl: '/models/qwen3-1.7b-quickreply-MLC/',
-    modelLib:
-      '/models/qwen3-1.7b-quickreply-MLC/qwen3-1.7b-q4f16_1-ctx4k_cs1k-webgpu.wasm',
+    serverModelId: 'qwen3-4b-quickreply',
+    label: 'Qwen3-4B (quick-reply fine-tuned)',
   },
 }
 
 export const modelIds: ModelId[] = ['base', 'finetuned']
+
+/** Server base URL (Next.js → mlx-lm FastAPI server). Override via NEXT_PUBLIC_LLM_SERVER. */
+export const SERVER_BASE_URL =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_LLM_SERVER) ||
+  'http://localhost:8000'

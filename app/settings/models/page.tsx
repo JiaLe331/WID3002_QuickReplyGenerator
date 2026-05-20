@@ -1,20 +1,19 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { MODELS, modelIds, type ModelId } from '@/lib/llm/registry'
+import { MODELS, modelIds, SERVER_BASE_URL, type ModelId } from '@/lib/llm/registry'
 import {
   loadModel,
-  deleteModel,
   getStatus,
   getActiveModel,
   setActiveModel,
   refreshCachedStatuses,
   bootstrapActiveModel,
+  type InitProgress,
 } from '@/lib/llm/engine'
-import type { InitProgressReport } from '@mlc-ai/web-llm'
 
 export default function ModelsPage() {
-  const [progress, setProgress] = useState<Record<ModelId, InitProgressReport | null>>({
+  const [progress, setProgress] = useState<Record<ModelId, InitProgress | null>>({
     base: null,
     finetuned: null,
   })
@@ -25,50 +24,32 @@ export default function ModelsPage() {
 
   useEffect(() => {
     refreshCachedStatuses().then(() => force((t) => t + 1))
-    bootstrapActiveModel((p) => console.log('[settings/models bootstrap]', p.text))
+    bootstrapActiveModel((p) =>
+      console.log('[settings/models bootstrap]', p.text),
+    )
       .then(() => setActive(getActiveModel()))
       .catch((e) => console.error('[settings/models bootstrap] failed', e))
     setActive(getActiveModel())
-    const i = setInterval(() => force((t) => t + 1), 1000)
+    const i = setInterval(() => {
+      refreshCachedStatuses().then(() => force((t) => t + 1))
+    }, 5000)
     return () => clearInterval(i)
   }, [])
-
-  async function onDownload(id: ModelId) {
-    setErr(null)
-    setBusy(id)
-    try {
-      await loadModel(id, (p) => setProgress((prev) => ({ ...prev, [id]: p })))
-      setActive(id)
-    } catch (e: unknown) {
-      setErr(`Failed to load ${MODELS[id].label}: ${e instanceof Error ? e.message : String(e)}`)
-    } finally {
-      setBusy(null)
-    }
-  }
 
   async function onUse(id: ModelId) {
     setErr(null)
     setBusy(id)
     try {
-      await setActiveModel(id, (p) => setProgress((prev) => ({ ...prev, [id]: p })))
+      await setActiveModel(id, (p) =>
+        setProgress((prev) => ({ ...prev, [id]: p })),
+      )
       setActive(id)
     } catch (e: unknown) {
-      setErr(`Failed to activate ${MODELS[id].label}: ${e instanceof Error ? e.message : String(e)}`)
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  async function onRemove(id: ModelId) {
-    if (!confirm(`Remove ${MODELS[id].label} from browser? (~${MODELS[id].sizeMB} MB)`)) return
-    setErr(null)
-    setBusy(id)
-    try {
-      await deleteModel(id)
-      if (active === id) setActive(null)
-      setProgress((p) => ({ ...p, [id]: null }))
-    } catch (e: unknown) {
-      setErr(`Failed to remove ${MODELS[id].label}: ${e instanceof Error ? e.message : String(e)}`)
+      setErr(
+        `Failed to activate ${MODELS[id].label}: ${
+          e instanceof Error ? e.message : String(e)
+        }`,
+      )
     } finally {
       setBusy(null)
     }
@@ -77,9 +58,18 @@ export default function ModelsPage() {
   return (
     <div className="max-w-2xl">
       <h1 className="text-xl font-semibold mb-1">AI models</h1>
-      <p className="text-sm text-gray-600 mb-6">
-        Models run entirely in your browser via WebGPU. Nothing leaves your device.
+      <p className="text-sm text-gray-600 mb-2">
+        Inference runs on a local FastAPI server backed by mlx-lm. The frontend just
+        proxies chat requests — no in-browser model loading.
       </p>
+      <div className="text-xs text-gray-500 mb-6">
+        Server: <span className="font-mono">{SERVER_BASE_URL}</span>
+        <br />
+        Start with:{' '}
+        <code className="font-mono bg-gray-100 px-1 py-0.5 rounded">
+          cd backend && ./serve.sh
+        </code>
+      </div>
       {err && (
         <div className="mb-4 p-3 rounded bg-red-50 border border-red-200 text-sm text-red-800">
           {err}
@@ -103,53 +93,20 @@ export default function ModelsPage() {
                     )}
                   </div>
                   <div className="text-xs text-gray-500">
-                    ~{m.sizeMB} MB · status: {status}
-                    {m.modelUrl && (
-                      <>
-                        {' · '}
-                        <span className="font-mono">{m.modelUrl}</span>
-                      </>
-                    )}
+                    status: <strong>{status}</strong> ·{' '}
+                    <span className="font-mono">{m.serverModelId}</span>
                   </div>
                   {p && (
-                    <div className="text-xs text-amber-700 mt-2">
-                      <div>{p.text}</div>
-                      {typeof p.progress === 'number' && (
-                        <div className="w-full bg-amber-100 rounded h-1.5 mt-1 overflow-hidden">
-                          <div
-                            className="bg-amber-500 h-full transition-all"
-                            style={{ width: `${Math.min(100, Math.round(p.progress * 100))}%` }}
-                          />
-                        </div>
-                      )}
-                    </div>
+                    <div className="text-xs text-amber-700 mt-2">{p.text}</div>
                   )}
                 </div>
                 <div className="flex gap-2">
-                  {status !== 'ready' && (
-                    <button
-                      disabled={isBusy}
-                      onClick={() => onDownload(id)}
-                      className="px-3 py-1.5 text-sm rounded bg-primary text-white disabled:opacity-50"
-                    >
-                      {isBusy ? 'Working…' : 'Download'}
-                    </button>
-                  )}
-                  {status === 'ready' && !isActive && (
-                    <button
-                      disabled={isBusy}
-                      onClick={() => onUse(id)}
-                      className="px-3 py-1.5 text-sm rounded border disabled:opacity-50"
-                    >
-                      Use
-                    </button>
-                  )}
                   <button
-                    disabled={isBusy}
-                    onClick={() => onRemove(id)}
-                    className="px-3 py-1.5 text-sm rounded border border-red-200 text-red-600 disabled:opacity-50 hover:bg-red-50"
+                    disabled={isBusy || status === 'unreachable'}
+                    onClick={() => onUse(id)}
+                    className="px-3 py-1.5 text-sm rounded bg-primary text-white disabled:opacity-50"
                   >
-                    Remove
+                    {isBusy ? 'Working…' : isActive ? 'Active' : 'Use'}
                   </button>
                 </div>
               </div>

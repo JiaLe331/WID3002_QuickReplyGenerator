@@ -1,5 +1,5 @@
 """
-Download and preprocess 7 conversational datasets from HuggingFace
+Download and preprocess 6 conversational datasets from HuggingFace
 into unified MLX chat JSONL format for quick-reply fine-tuning.
 
 Each training example contains ONE real reply — the model learns reply
@@ -9,11 +9,13 @@ leveraging Qwen3's instruction-following capability.
 Datasets:
   1. DailyDialog          (EN, multi-turn)
   2. Empathetic Dialogues  (EN, multi-turn)
-  3. PersonaChat           (EN, multi-candidate — each candidate = 1 example)
-  4. MultiWOZ 2.2          (EN, multi-turn)
-  5. Bitext Customer Svc   (EN, single-turn)
-  6. LCCC-base             (ZH, multi-turn, sampled)
-  7. Malay QA              (MS, single-turn, sampled)
+  3. MultiWOZ 2.2          (EN, multi-turn)
+  4. Bitext Customer Svc   (EN, single-turn)
+  5. LCCC-base             (ZH, multi-turn, sampled)
+  6. Malay QA              (MS, single-turn, sampled)
+
+PersonaChat was removed — its data is fully lowercase and dominated training
+(45%), teaching the model to drop capitalization in outputs.
 
 Output: data/train.jsonl, data/valid.jsonl, data/test.jsonl
 """
@@ -127,35 +129,9 @@ def process_empathetic_dialogues() -> list[dict]:
     return examples
 
 
-def process_personachat() -> list[dict]:
-    """3. PersonaChat — each candidate reply becomes its own training example."""
-    print("\n[3/7] Processing PersonaChat...")
-    ds = load_dataset("AlekseyKorshuk/persona-chat", split="train")
-    examples = []
-    for row in tqdm(ds, desc="PersonaChat"):
-        for utterance in row["utterances"]:
-            history = utterance["history"]
-            candidates = utterance["candidates"]
-            if not history or not candidates:
-                continue
-            context = "\n".join(history[-4:])
-            if not context.strip():
-                continue
-            for candidate in candidates:
-                candidate = candidate.strip()
-                if len(candidate) >= 3:
-                    examples.append(make_example(context, candidate))
-
-    # Cap to prevent dominating the dataset
-    if len(examples) > 100_000:
-        random.shuffle(examples)
-        examples = examples[:100_000]
-    return examples
-
-
 def process_multiwoz() -> list[dict]:
-    """4. MultiWOZ 2.2 — task-oriented dialogue, multi-turn EN."""
-    print("\n[4/7] Processing MultiWOZ 2.2...")
+    """3. MultiWOZ 2.2 — task-oriented dialogue, multi-turn EN."""
+    print("\n[3/6] Processing MultiWOZ 2.2...")
     ds = load_dataset("pfb30/multi_woz_v22", split="train")
     examples = []
     for row in tqdm(ds, desc="MultiWOZ"):
@@ -180,8 +156,8 @@ def process_multiwoz() -> list[dict]:
 
 
 def process_bitext() -> list[dict]:
-    """5. Bitext Customer Support — single-turn EN pairs."""
-    print("\n[5/7] Processing Bitext Customer Support...")
+    """4. Bitext Customer Support — single-turn EN pairs."""
+    print("\n[4/6] Processing Bitext Customer Support...")
     ds = load_dataset(
         "Bitext/Bitext-customer-support-llm-chatbot-training-dataset", split="train"
     )
@@ -196,8 +172,8 @@ def process_bitext() -> list[dict]:
 
 
 def process_lccc() -> list[dict]:
-    """6. LCCC-base — Chinese multi-turn dialogue, sampled."""
-    print("\n[6/7] Processing LCCC (Chinese)...")
+    """5. LCCC-base — Chinese multi-turn dialogue, sampled."""
+    print("\n[5/6] Processing LCCC (Chinese)...")
     ds = load_dataset("silver/lccc", "base", split="train")
 
     indices = list(range(len(ds)))
@@ -221,8 +197,8 @@ def process_lccc() -> list[dict]:
 
 
 def process_malay_qa() -> list[dict]:
-    """7. Malay QA — mesolitica/Malaysian-SFT force_malay split."""
-    print("\n[7/7] Processing Malay QA...")
+    """6. Malay QA — mesolitica/Malaysian-SFT force_malay split."""
+    print("\n[6/6] Processing Malay QA...")
     try:
         ds = load_dataset("mesolitica/Malaysian-SFT", split="force_malay")
         print(f"  Loaded mesolitica/Malaysian-SFT (force_malay), {len(ds):,} rows")
@@ -253,7 +229,6 @@ def process_malay_qa() -> list[dict]:
 PROCESSORS = {
     "daily_dialog": process_daily_dialog,
     "empathetic_dialogues": process_empathetic_dialogues,
-    "personachat": process_personachat,
     "multiwoz": process_multiwoz,
     "bitext_customer_support": process_bitext,
     "lccc_chinese": process_lccc,

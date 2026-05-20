@@ -63,9 +63,9 @@ export default function ChatNowSuggestions({ messages, replyAs, onSelect }: Prop
         ? [0, 1, 2].map((i) => (
             <div key={i} className="h-7 w-24 rounded-full bg-gray-100 animate-pulse" />
           ))
-        : suggestions.map((s) => (
+        : suggestions.map((s, i) => (
             <button
-              key={s}
+              key={`${i}:${s}`}
               onClick={() => onSelect(s)}
               className="px-3 py-1.5 text-sm bg-blue-50 text-primary border border-primary/20 rounded-full hover:bg-blue-100 transition-colors duration-150 cursor-pointer"
             >

@@ -14,7 +14,6 @@
   "dependencies": {
     "@ai-sdk/openai-compatible": "^2.0.47",
     "@base-ui/react": "^1.4.1",
-    "@mlc-ai/web-llm": "^0.2.83",
     "@supabase/supabase-js": "^2.105.4",
     "ai": "^6.0.185",
     "class-variance-authority": "^0.7.1",

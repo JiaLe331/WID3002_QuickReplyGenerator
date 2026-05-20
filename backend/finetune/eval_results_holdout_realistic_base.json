@@ -1,0 +1,1233 @@
+{
+  "model": "Qwen/Qwen3-4B",
+  "adapter": null,
+  "max_eval": 100,
+  "overall": {
+    "bleu": 0.33993097561326296,
+    "bleu_details": "BLEU = 0.34 3.3/0.6/0.2/0.0 (BP = 1.000 ratio = 3.779 hyp_len = 2653 ref_len = 702)",
+    "rouge_l_mean": 0.060109757053065885,
+    "num_examples": 100
+  },
+  "by_language": {
+    "en": {
+      "bleu": 0.42608966909917734,
+      "bleu_details": "BLEU = 0.43 3.9/0.7/0.2/0.1 (BP = 1.000 ratio = 4.051 hyp_len = 1993 ref_len = 492)",
+      "rouge_l_mean": 0.08304611691139517,
+      "num_examples": 60
+    },
+    "zh": {
+      "bleu": 0.2112204368282853,
+      "bleu_details": "BLEU = 0.21 3.4/0.5/0.0/0.0 (BP = 1.000 ratio = 5.539 hyp_len = 1069 ref_len = 193)",
+      "rouge_l_mean": 0.030383838383838385,
+      "num_examples": 25
+    },
+    "ms": {
+      "bleu": 0.25842724531502953,
+      "bleu_details": "BLEU = 0.26 2.3/0.2/0.1/0.1 (BP = 1.000 ratio = 4.235 hyp_len = 432 ref_len = 102)",
+      "rouge_l_mean": 0.06854724604152522,
+      "num_examples": 15
+    }
+  },
+  "examples": [
+    {
+      "idx": 0,
+      "lang": "en",
+      "context": "Person A: yo u free for lunch tmr?\nPerson B: ya what time\nPerson A: 1pm? was thinking that new ramen spot\nPerson B: the one in bangsar?\nPerson A: ya same one",
+      "reference": "Person B: down. meet there?",
+      "generated": "1. Sounds good, let me grab the spot.  \n2. Yeah, I’ll be there. See you then.  \n3. Perfect, I’ll bring the usual.",
+      "candidates": [
+        "1. Sounds good, let me check my schedule.  \n2. Yeah, I’m free. What’s the address?  \n3. Perfect, I’ll bring the playlist.",
+        "1. Sounds good, let me grab the spot.  \n2. Yeah, I’ll be there. See you then.  \n3. Perfect, I’ll bring the usual.",
+        "1. Sounds good, let me grab the spot.  \n2. Yeah, I’m in. See you then.  \n3. Perfect, I’ll bring the cherry blossom."
+      ]
+    },
+    {
+      "idx": 1,
+      "lang": "en",
+      "context": "Person A: guess who i saw at the gym today\nPerson B: who\nPerson A: your ex lol\nPerson B: ugh stop\nPerson A: he was doing curls in the mirror",
+      "reference": "Person B: of course he was",
+      "generated": "1. That’s awkward, I didn’t know he was back.  \n2. I can’t believe you told him.  \n3. Was he even paying attention to the mirror?",
+      "candidates": [
+        "1. That’s awkward, I didn’t know he was back.  \n2. I can’t believe you told him.  \n3. Maybe he’s trying to get back with you?",
+        "1. That’s awkward, I didn’t know he was back.  \n2. I can’t believe you told him.  \n3. Was he even paying attention to the mirror?",
+        "1. That’s awkward, I didn’t know he was back.  \n2. I can’t believe you told everyone.  \n3. Maybe he’s trying to get back in shape."
+      ]
+    },
+    {
+      "idx": 2,
+      "lang": "en",
+      "context": "Person A: movie tonight?\nPerson B: what's showing\nPerson A: dune part 3 finally\nPerson B: omg yes ive been waiting\nPerson A: 9pm gsc?",
+      "reference": "Person B: book me a seat ill venmo u",
+      "generated": "1. Sounds perfect! Let’s grab some snacks.  \n2. Yeah, I’ll be there. See you then.  \n3. Can’t wait for the finale! Let’s go.",
+      "candidates": [
+        "1. Sounds perfect! Let’s grab some snacks.  \n2. Yeah, I’ll be there. See you then.  \n3. Can’t wait for the finale! Let’s go.",
+        "1. Sounds perfect, can't wait for the finale!  \n2. Yeah, I'll be there, excited to see it!  \n3. 9pm at GSC, see you there!",
+        "1. Sounds perfect, can't wait!  \n2. Yeah, let's go. I've had enough of waiting.  \n3. 9pm at GSC, I'm in."
+      ]
+    },
+    {
+      "idx": 3,
+      "lang": "en",
+      "context": "Person A: u still coming this weekend?\nPerson B: ya saturday right\nPerson A: yeah, bring snacks\nPerson B: got chips and beer covered",
+      "reference": "Person A: perfect",
+      "generated": "1. Cool, I'll bring the chips and beer.  \n2. Sounds good, I’ll grab some snacks too.  \n3. Nice, I’ll make sure to bring the snacks.",
+      "candidates": [
+        "1. Cool, I'll bring the chips and beer.  \n2. Sounds good, I’ll grab some snacks too.  \n3. Nice, I’ll make sure to bring the snacks.",
+        "1. Cool, I'll bring the chips and beer.  \n2. Sounds good, I’ll grab some snacks too.  \n3. Alright, I’ll make sure to bring the treats.",
+        "1. Cool, I'll bring the chips and beer.  \n2. That’s all? I’ll bring more.  \n3. I’ve got everything covered."
+      ]
+    },
+    {
+      "idx": 4,
+      "lang": "en",
+      "context": "Person A: i'm so hungover\nPerson B: told u not to do that last shot\nPerson A: i hate when ur right\nPerson B: go drink water and sleep more",
+      "reference": "Person A: k mom",
+      "generated": "1. Ugh, I know, but I can't stop myself.  \n2. Yeah, I need water and a nap.  \n3. I give up, I'll just lie down.",
+      "candidates": [
+        "1. Ugh, I know, but I can’t stop myself.  \n2. Yeah, I’ll try, but I’m not feeling it.  \n3. Thanks, I’ll take that advice to heart.",
+        "1. Ugh, I know, but I can't stop myself.  \n2. Yeah, I need water and a nap.  \n3. I give up, I'll just lie down.",
+        "1. Ugh, I know, but I can’t stop myself.  \n2. Yeah, I’ll try, but I’m too tired.  \n3. You’re right, I should have listened."
+      ]
+    },
+    {
+      "idx": 5,
+      "lang": "en",
+      "context": "Person A: did u finish the assignment?\nPerson B: barely. submitted 2 mins before deadline\nPerson A: lmaooo classic u\nPerson B: what about u",
+      "reference": "Person A: didnt even start",
+      "generated": "1. Still haven't started, but I'm on it.  \n2. Just finished, but it's a mess.  \n3. Same here, barely got it done.",
+      "candidates": [
+        "1. Just got it in. Thanks for the reminder!  \n2. Still haven’t started. You’re a legend.  \n3. I’m halfway through. You’re way ahead.",
+        "1. Still haven't started, but I'm on it.  \n2. Just finished, but it's a mess.  \n3. Same here, barely got it done.",
+        "1. Just got it in, thanks for the reminder!  \n2. Still working on it, but it's almost done.  \n3. Finished early, but forgot to save it!"
+      ]
+    },
+    {
+      "idx": 6,
+      "lang": "en",
+      "context": "Person A: wanna grab boba?\nPerson B: yes pls. tealive?\nPerson A: the one near campus?\nPerson B: ya 4pm",
+      "reference": "Person A: ok save me a seat if u get there first",
+      "generated": "1. Sounds good, see you at 4!  \n2. Cool, I’ll bring the wallet.  \n3. Yep, I’ll be there. See you!",
+      "candidates": [
+        "1. Got it, see you at 4pm near campus!  \n2. Perfect, I’ll bring the wallet.  \n3. Sounds good, I’ll grab the tea leaves.",
+        "1. Got it, see you at 4pm near campus!  \n2. Perfect, I’ll bring the wallet.  \n3. Sounds good, I’ll grab the tealive too.",
+        "1. Sounds good, see you at 4!  \n2. Cool, I’ll bring the wallet.  \n3. Yep, I’ll be there. See you!"
+      ]
+    },
+    {
+      "idx": 7,
+      "lang": "en",
+      "context": "Person A: my cat just knocked over my coffee\nPerson B: rip laptop\nPerson A: no thank god, just the carpet\nPerson B: small wins",
+      "reference": "Person A: i'm starting to think she does it on purpose",
+      "generated": "1. That’s a relief! Glad it didn’t ruin anything.  \n2. Yeah, at least the laptop is safe.  \n3. Small wins, definitely. 😄",
+      "candidates": [
+        "1. That’s a relief! Glad it didn’t ruin anything.  \n2. Yeah, at least the laptop is safe.  \n3. Small wins, definitely. 😄",
+        "1. That’s a relief! Glad it wasn’t anything else.  \n2. Small wins do matter, right?  \n3. Yeah, at least the laptop is safe.",
+        "1. That’s a relief! Glad it didn’t mess up the laptop.  \n2. Yeah, at least the laptop is safe.  \n3. Small wins definitely make a day better."
+      ]
+    },
+    {
+      "idx": 8,
+      "lang": "en",
+      "context": "Person A: u wanna join the bball game sunday?\nPerson B: where\nPerson A: ttdi court 4pm\nPerson B: im in. need anything?",
+      "reference": "Person A: just bring water",
+      "generated": "1. Just bring your sneakers and a water bottle.  \n2. Let me grab my jersey and shoes.  \n3. You got it—see you there!",
+      "candidates": [
+        "1. Just bring your sneakers and a water bottle.  \n2. Let me grab my jersey and shoes.  \n3. You got it—see you there!",
+        "1. Bring water and a towel.  \n2. Let me grab my shoes.  \n3. Need a teammate? I’ll be there.",
+        "1. Bring water and a towel.  \n2. Let me know if you need a snack.  \n3. See you there, bring your shoes!"
+      ]
+    },
+    {
+      "idx": 9,
+      "lang": "en",
+      "context": "Person A: btw thanks for covering my shift\nPerson B: no worries u'd do the same\nPerson A: still, lemme get u dinner this week",
+      "reference": "Person B: deal",
+      "generated": "1. You're welcome, but I'd rather you rest up.  \n2. That's sweet, but I'm fine thanks.  \n3. I'd prefer you take care of yourself.",
+      "candidates": [
+        "1. You're welcome, but I'd rather you rest up.  \n2. That's sweet, but I'm fine thanks.  \n3. I'd prefer you take care of yourself.",
+        "1. You're welcome, but I'd rather you rest up.  \n2. Thanks, but I'm fine, you earn your meal.  \n3. No need, but I'll treat you anyway.",
+        "1. You're welcome, but I'd rather you rest up.  \n2. That's sweet, but I'm fine thanks.  \n3. Alright, but next time you cover, I'll treat you."
+      ]
+    },
+    {
+      "idx": 10,
+      "lang": "en",
+      "context": "Person A: miss u\nPerson B: miss u more\nPerson A: what time u finish work today\nPerson B: 6ish. wanna grab dinner?",
+      "reference": "Person A: yes pls",
+      "generated": "1. Sounds good, let me check my schedule.  \n2. 6ish is perfect, I’ll be there.  \n3. Yeah, I’ll catch you then. See you soon.",
+      "candidates": [
+        "1. Sounds good, let me check my schedule.  \n2. 6ish is perfect, I’ll be there.  \n3. Yeah, I’ll catch you then. See you soon.",
+        "1. Sounds good, let me check my schedule.  \n2. 6ish is perfect, I’ll be there.  \n3. Dinner sounds nice, see you then.",
+        "1. Sounds good, let me check my schedule.  \n2. 6ish is perfect, I’ll be there.  \n3. I’ll bring the wine, you cook?"
+      ]
+    },
+    {
+      "idx": 11,
+      "lang": "en",
+      "context": "Person A: are u mad at me\nPerson B: no why\nPerson A: u've been quiet all day\nPerson B: just tired babe sorry\nPerson A: ok as long as we're good",
+      "reference": "Person B: we are. promise",
+      "generated": "1. I’m just tired, babe. Let’s take it easy.  \n2. I’m sorry, I’ll try to be more present.  \n3. We’re good, just need some space.",
+      "candidates": [
+        "1. I’m just tired, babe. Let’s take it easy.  \n2. I’m sorry, I’ll try to be more present.  \n3. We’re good, just need some space.",
+        "1. I’m just tired, babe. Let’s take it easy.  \n2. I’m sorry, I was just run down.  \n3. We’re good, I’ll try to be more present.",
+        "1. I’m sorry, I just needed some space.  \n2. I’m not mad, I was just overwhelmed.  \n3. Let’s just focus on being together."
+      ]
+    },
+    {
+      "idx": 12,
+      "lang": "en",
+      "context": "Person A: happy anniversary love ❤️\nPerson B: happy anniversary!! 2 years already wtf\nPerson A: best 2 years of my life\nPerson B: stoppppp i'm gonna cry at work\nPerson A: see u at dinner tonight?",
+      "reference": "Person B: can't wait",
+      "generated": "1. I’m so glad you’re happy! Let’s make more memories.  \n2. Two years is amazing—thank you for being amazing.  \n3. Dinner sounds perfect, don’t worry about crying—just enjoy.",
+      "candidates": [
+        "1. I’m so glad you’re happy! Let’s make tomorrow even better.  \n2. Two years is already a lifetime—worth every moment.  \n3. Don’t worry, I’ll bring the wine. Let’s celebrate properly.",
+        "1. I’m so glad you’re enjoying it!  \n2. I’m sorry you’re crying—let me know when you’re ready.  \n3. Definitely, I’ll be there for you.",
+        "1. I’m so glad you’re happy! Let’s make more memories.  \n2. Two years is amazing—thank you for being amazing.  \n3. Dinner sounds perfect, don’t worry about crying—just enjoy."
+      ]
+    },
+    {
+      "idx": 13,
+      "lang": "en",
+      "context": "Person A: we need to talk\nPerson B: about what\nPerson A: what u said to my mom yesterday\nPerson B: ugh i knew this was coming\nPerson A: she was really hurt",
+      "reference": "Person B: ok lets talk tonight im sorry",
+      "generated": "1. I'm sorry she was hurt, I didn't mean to.  \n2. I should have handled that better.  \n3. Let's talk about how to fix this.",
+      "candidates": [
+        "1. I'm sorry she was hurt, I didn't mean to.  \n2. I should have handled that better.  \n3. Let's talk about how to fix this.",
+        "1. I'm sorry she was hurt, I didn't mean to.  \n2. I should have handled that better.  \n3. Let's talk about how to fix this.",
+        "1. I'm sorry she was hurt, I didn't mean to.  \n2. I should have handled that better.  \n3. Let's talk about how to fix things."
+      ]
+    },
+    {
+      "idx": 14,
+      "lang": "en",
+      "context": "Person A: wyd\nPerson B: just got out of class. u?\nPerson A: thinking about u\nPerson B: smooth\nPerson A: is it working?",
+      "reference": "Person B: maybe a little",
+      "generated": "1. Maybe you should try something else.  \n2. I’m flattered, but I’m not sure.  \n3. Let’s see where this goes.",
+      "candidates": [
+        "1. Maybe you should try something else.  \n2. I’m flattered, but I’m not sure.  \n3. Let’s see where this goes.",
+        "1. Maybe you should try something else.  \n2. I’m flattered, but I’m not sure.  \n3. Let’s see how this goes.",
+        "1. Maybe you should try something else.  \n2. I’m flattered, but I’m not sure.  \n3. Let’s see where this goes."
+      ]
+    },
+    {
+      "idx": 15,
+      "lang": "en",
+      "context": "Person A: dont forget dinner with my parents friday\nPerson B: i remember. 7pm right\nPerson A: ya. wear the blue shirt they like",
+      "reference": "Person B: lol got it",
+      "generated": "1. Got it, I'll wear the blue shirt.  \n2. Thanks for the reminder, I’ll make sure to bring the shirt.  \n3. Blue shirt, 7pm. See you Friday!",
+      "candidates": [
+        "1. Got it, I'll wear the blue shirt.  \n2. Thanks for the reminder, I’ll make sure to bring the shirt.  \n3. Blue shirt, 7pm – I’m on it.",
+        "1. Got it, I'll wear the blue shirt.  \n2. Thanks for the reminder, I’ll make sure to bring the shirt.  \n3. Blue shirt, 7pm. See you Friday!",
+        "1. Got it, I'll wear the blue shirt.  \n2. Thanks for the reminder, I’ll make sure to bring it.  \n3. Alright, I’ll wear the blue shirt and be there on time."
+      ]
+    },
+    {
+      "idx": 16,
+      "lang": "en",
+      "context": "Person A: i can't do this anymore\nPerson B: what do u mean\nPerson A: us. its too much\nPerson B: can we talk in person pls",
+      "reference": "Person A: fine. tomorrow at the park",
+      "generated": "1. I'm here for you, let's talk in person.  \n2. I understand, let's find a time to talk.  \n3. Of course, I'll meet you wherever you are.",
+      "candidates": [
+        "1. I'm here for you, let's talk in person.  \n2. I understand, let's find a time to talk.  \n3. Of course, I'll meet you wherever you are.",
+        "1. I'm here for you, let's talk face-to-face.  \n2. I understand, let's find a quiet place to talk.  \n3. Okay, I'll meet you where you are.",
+        "1. I'm here for you, let's talk face-to-face.  \n2. I understand, let's find a time to talk.  \n3. Okay, let's go somewhere and sort this out."
+      ]
+    },
+    {
+      "idx": 17,
+      "lang": "en",
+      "context": "Person A: babe pick something for dinner pls\nPerson B: i picked yesterday\nPerson A: fine, pizza?\nPerson B: yesss\nPerson A: same place as usual?",
+      "reference": "Person B: ya the one with garlic crust",
+      "generated": "1. Yeah, same place. I’ll bring the toppings.  \n2. Sure, I’ll meet you there. See you in 20.  \n3. Yep, I’ll be there. Love you too.",
+      "candidates": [
+        "1. Sure, I'll grab the pizza from the usual spot.  \n2. Yeah, that's the plan. Let me just get the bag.  \n3. Definitely, I'll be there in 10.",
+        "1. Sure, I'll grab the pizza from the usual spot.  \n2. Yeah, that's the plan. Let me just get the stuff ready.  \n3. Definitely, I'll be there in 10. See you soon!",
+        "1. Yeah, same place. I’ll bring the toppings.  \n2. Sure, I’ll meet you there. See you in 20.  \n3. Yep, I’ll be there. Love you too."
+      ]
+    },
+    {
+      "idx": 18,
+      "lang": "en",
+      "context": "Person A: did u see the email from boss\nPerson B: the one about the deadline?\nPerson A: yeah he pushed it to friday\nPerson B: thank god. i was screwed otherwise",
+      "reference": "Person A: same lol",
+      "generated": "1. Good, that gives you time to catch up.  \n2. I’m glad the deadline got moved.  \n3. Friday’s a relief—hope you can handle it.",
+      "candidates": [
+        "1. Good, that gives you time to catch up.  \n2. I’m glad the deadline got moved.  \n3. Friday’s a relief—hope you can handle it.",
+        "1. That’s a relief, glad it’s not too late.  \n2. Good call, I was worried about the deadline.  \n3. Friday gives you a bit more room to breathe.",
+        "1. That’s a relief, glad it’s not too late.  \n2. Good call, don’t want to rush.  \n3. Thanks for letting me know, I’ll adjust."
+      ]
+    },
+    {
+      "idx": 19,
+      "lang": "en",
+      "context": "Person A: can u review my slides before the meeting\nPerson B: send em over. when's the meeting\nPerson A: 3pm",
+      "reference": "Person B: k ill check by 2",
+      "generated": "1. Sure, I'll review them by 2:30.  \n2. Let me check them out right away.  \n3. I’ll take a look and send back comments by 2:45.",
+      "candidates": [
+        "1. Sure, I'll review them by 2:30.  \n2. Let me check them out right away.  \n3. I’ll take a look and send back comments by 2:45.",
+        "1. Sure, I'll review them by 2:30.  \n2. I'll check them out right away.  \n3. Let me take a look—meetings are important.",
+        "1. Sure, I'll review them. See you at 3pm.  \n2. Got it. I'll check them by then.  \n3. I'll take a look. Let me know if you need changes."
+      ]
+    },
+    {
+      "idx": 20,
+      "lang": "en",
+      "context": "Person A: im calling in sick today\nPerson B: u ok?\nPerson A: food poisoning i think\nPerson B: yikes feel better. ill cover ur standup",
+      "reference": "Person A: ty u're the best",
+      "generated": "1. Thanks, I’m really grateful.  \n2. No way, you’re not missing out!  \n3. That’s so kind of you, thanks.",
+      "candidates": [
+        "1. Thanks, I'm glad you'll cover me.  \n2. That’s so kind of you, appreciate it.  \n3. I’ll be better tomorrow, thanks.",
+        "1. Thanks, I’m really grateful.  \n2. No way, you’re not missing out!  \n3. That’s so kind of you, thanks.",
+        "1. Thanks, I'll be sure to rest up.  \n2. That's rough, hope you feel better soon.  \n3. No problem, I'll make it up to you later."
+      ]
+    },
+    {
+      "idx": 21,
+      "lang": "en",
+      "context": "Person A: boss wants the report by EOD\nPerson B: are u kidding me\nPerson A: wish i was\nPerson B: ok dividing it up. i'll do section 2 and 3",
+      "reference": "Person A: perfect. ill take 1 and 4",
+      "generated": "1. That’s a tight deadline! Let me know if you need help with section 2.  \n2. You’ve got this! I’ll support you if you need anything.  \n3. Great, I’ll take section 1 and 4. Let’s crush it!",
+      "candidates": [
+        "1. That’s a tight deadline! Let me know if you need help with section 2.  \n2. You’ve got this! I’ll support you if you need anything.  \n3. Great, I’ll take section 1 and 4. Let’s crush it!",
+        "1. That’s a tight deadline! Let me know if you need help with section 2.  \n2. You’re on! I’ll make sure section 3 is done by then.  \n3. Alright, let’s get to work. I’ll check in later to make sure everything’s on track.",
+        "1. That’s a tight deadline! Let me know if you need help with section 2.  \n2. You’ve got this! I’ll assist with section 3 if needed.  \n3. Good call! Let me grab the data for section 2 right away."
+      ]
+    },
+    {
+      "idx": 22,
+      "lang": "en",
+      "context": "Person A: did the deploy go through?\nPerson B: ya but theres a bug in checkout\nPerson A: what kind of bug\nPerson B: tax calc is off by 1 cent on certain items\nPerson A: lol classic. rollback or hotfix?",
+      "reference": "Person B: hotfix. small enough",
+      "generated": "1. Let's do a hotfix quickly.  \n2. Rollback to previous version.  \n3. Need more details before deciding.",
+      "candidates": [
+        "1. Let's do a hotfix quickly.  \n2. Rollback first to avoid more issues.  \n3. Need to test the fix before pushing.",
+        "1. Let's do a hotfix quickly.  \n2. Rollback to previous version.  \n3. Need more details before deciding.",
+        "1. Hotfix now, let's get that fixed quick.  \n2. Rollback first to avoid more issues.  \n3. Need to test the fix before pushing."
+      ]
+    },
+    {
+      "idx": 23,
+      "lang": "en",
+      "context": "Person A: u going to the team lunch?\nPerson B: ya is alex coming\nPerson A: i think so why\nPerson B: ok nvm ill come",
+      "reference": "Person A: lmao what happened between u two",
+      "generated": "1. I'll bring a salad then.  \n2. Let me check with Alex.  \n3. See you there then.",
+      "candidates": [
+        "1. Alright, I'll come.  \n2. Let me check if Alex is free.  \n3. I’ll be there, thanks.",
+        "1. I'll bring a salad then.  \n2. Let me check with Alex.  \n3. See you there then.",
+        "1. Alright, I'll come.  \n2. Yeah, I'll be there.  \n3. Sure, I'll join you."
+      ]
+    },
+    {
+      "idx": 24,
+      "lang": "en",
+      "context": "Person A: i got the promotion!!!\nPerson B: DUDE congrats\nPerson A: i can't believe it\nPerson B: u deserve it. drinks on u tonight",
+      "reference": "Person A: haha deal",
+      "generated": "1. Cheers to you! That’s a big win.  \n2. Thanks, I’ll take you up on that.  \n3. I’m so proud of you—well done!",
+      "candidates": [
+        "1. That's so great for you! You've worked hard for this.  \n2. I'm really happy for you—congrats on the promotion!  \n3. Nice job! Let's celebrate later—worth the wait!",
+        "1. Cheers to you! That’s a big win.  \n2. Thanks, I’ll take you up on that.  \n3. I’m so proud of you—well done!",
+        "1. Cheers to your success! You rock!  \n2. That’s so great for you! Celebrate hard!  \n3. Wow, that’s amazing! Let’s toast to you!"
+      ]
+    },
+    {
+      "idx": 25,
+      "lang": "en",
+      "context": "Person A: client just rejected the design\nPerson B: are u serious\nPerson A: third round of revisions\nPerson B: what do they want now\nPerson A: they want it 'more modern but also classic'",
+      "reference": "Person B: i hate this",
+      "generated": "1. That’s a tough balance to hit. How are you approaching it?  \n2. Maybe start by blending modern elements with classic textures.  \n3. Need to make sure the design feels cohesive despite the contrast.",
+      "candidates": [
+        "1. That’s a tough balance to hit. How are you approaching it?  \n2. Maybe start by blending modern elements with classic textures.  \n3. Need to make sure the design feels cohesive despite the contrast.",
+        "1. That’s a tough balance to hit. How are you approaching it?  \n2. Need to find a middle ground between modern and classic.  \n3. Maybe start by simplifying the design to meet both styles.",
+        "1. That’s a tough balance to hit. How are you approaching it?  \n2. Need to find a middle ground between modern and classic.  \n3. Maybe start by simplifying the design to meet both styles."
+      ]
+    },
+    {
+      "idx": 26,
+      "lang": "en",
+      "context": "Person A: can we move the 1:1 to friday\nPerson B: sure works for me\nPerson A: same time?",
+      "reference": "Person B: ya 11am",
+      "generated": "1. Yes, same time works for me.  \n2. Let me check my schedule.  \n3. Friday at the same time is good.",
+      "candidates": [
+        "1. Yes, same time works for me.  \n2. Let me check my schedule.  \n3. Friday at the same time is good.",
+        "1. Definitely, let's set it for Friday at the same time.  \n2. I’m free then. Let’s confirm the time.  \n3. Friday at the same time sounds good.",
+        "1. Definitely, let's set it for Friday at the same time.  \n2. I’m free then, let’s confirm the time.  \n3. That works for me, what time would you like?"
+      ]
+    },
+    {
+      "idx": 27,
+      "lang": "en",
+      "context": "Person A: yo the printer is broken again\nPerson B: of course it is\nPerson A: i have a meeting in 10 min\nPerson B: try the one on the 4th floor",
+      "reference": "Person A: thx running",
+      "generated": "1. Ugh, thanks, but I don’t have time to go there.  \n2. Is that the one near the lobby? I’m not sure.  \n3. Maybe I can print later—this is a crisis.",
+      "candidates": [
+        "1. Ugh, thanks, but I don’t have time to go there.  \n2. That’s the one I used last week—maybe it’s fixed?  \n3. I’ll check the 4th floor, but I’m really in a hurry.",
+        "1. That’s the third time this week!  \n2. I’ll check the 4th floor right away.  \n3. Ugh, I hope it works this time.",
+        "1. Ugh, thanks, but I don’t have time to go there.  \n2. Is that the one near the lobby? I’m not sure.  \n3. Maybe I can print later—this is a crisis."
+      ]
+    },
+    {
+      "idx": 28,
+      "lang": "en",
+      "context": "Person A: mom can u pick me up from school\nPerson B: what time\nPerson A: 330\nPerson B: ok ill be there. front gate",
+      "reference": "Person A: ty",
+      "generated": "1. Thanks, I'll be ready.  \n2. Got it, see you then.  \n3. Alright, I'll wait at the gate.",
+      "candidates": [
+        "1. Thanks, I'll be ready.  \n2. Got it, see you then.  \n3. Alright, I'll wait at the gate.",
+        "1. Thanks, I'll be ready.  \n2. Got it, see you then.  \n3. Alright, I'll wait at the gate.",
+        "1. Thanks, I'll be ready by 3:30.  \n2. Got it, see you at the gate.  \n3. Alright, I'll hurry over then."
+      ]
+    },
+    {
+      "idx": 29,
+      "lang": "en",
+      "context": "Person A: did u eat already\nPerson B: not yet, just got home\nPerson A: i left some rice in the fridge",
+      "reference": "Person B: ok ty ma",
+      "generated": "1. Great, I'll grab some rice then.  \n2. Thanks, I'll check the fridge now.  \n3. Oh, I'll make sure to take some rice.",
+      "candidates": [
+        "1. Great, I'll grab some rice then.  \n2. Thanks, I'll check the fridge now.  \n3. Oh, I'll make sure to take some rice.",
+        "1. Great, I'll grab some rice then.  \n2. Thanks, I'll check the fridge now.  \n3. Oh, I'll make sure to take some rice.",
+        "1. Great, I'll grab some rice then.  \n2. Thanks, I’ll make sure to eat it soon.  \n3. Oh, that’s convenient—I’ll take it."
+      ]
+    },
+    {
+      "idx": 30,
+      "lang": "en",
+      "context": "Person A: ur dad is driving me crazy\nPerson B: what happened now\nPerson A: he won't stop watching that war documentary\nPerson B: just put on netflix in the bedroom",
+      "reference": "Person A: good idea",
+      "generated": "1. That’s a good idea, let’s try it.  \n2. Maybe he’ll lose interest then.  \n3. I’ll check if the movie is on Netflix.",
+      "candidates": [
+        "1. That’s a good idea, let’s try it.  \n2. Maybe he’ll lose interest then.  \n3. I’ll check if the movie is on Netflix.",
+        "1. That might distract him from the documentary.  \n2. Maybe he just needs a break from the drama.  \n3. Let’s see if it works—maybe he’ll switch channels.",
+        "1. That might distract him from the documentary.  \n2. Maybe he’s just tired of the same thing.  \n3. Let’s see if it works—maybe he’ll switch channels."
+      ]
+    },
+    {
+      "idx": 31,
+      "lang": "en",
+      "context": "Person A: auntie is coming this weekend\nPerson B: the one from penang?\nPerson A: yes. dont mention her divorce\nPerson B: lol got it. for how long",
+      "reference": "Person A: 3 nights",
+      "generated": "1. Just a few days, don’t worry.  \n2. Sounds fun, hope you enjoy her company.  \n3. Let me know if you need anything.",
+      "candidates": [
+        "1. Just a few days, no need to worry.  \n2. Sounds fun, hope you enjoy her company.  \n3. She’s coming for a visit, nothing more.",
+        "1. Just a few days, don’t worry.  \n2. Sounds fun, hope you enjoy her company.  \n3. Let me know if you need anything.",
+        "1. Just a few days, she’s stopping by for a visit.  \n2. That’s great, I’ve missed her too.  \n3. I’ll make sure to keep it light and friendly."
+      ]
+    },
+    {
+      "idx": 32,
+      "lang": "en",
+      "context": "Person A: can u help me with my homework\nPerson B: which subject\nPerson A: maths. word problems",
+      "reference": "Person B: ok bring it to the living room ill help after dinner",
+      "generated": "1. Sure, I can help you with math word problems. What specific question do you need help with?  \n2. Of course! Let me know the problem and I’ll walk you through it.  \n3. Definitely! Share the word problem and I’ll help you solve it step by step.",
+      "candidates": [
+        "1. Sure, I can help you with math word problems. What specific question do you need help with?  \n2. Of course! Let me know the problem and I’ll walk you through it.  \n3. Definitely! Send me the word problem and I’ll help you solve it step by step.",
+        "1. Sure, I can help with that. What specific type of word problem are you struggling with?  \n2. Of course! Let me know the problem and I’ll walk you through it.  \n3. Definitely! Share the question and I’ll try to explain it step by step.",
+        "1. Sure, I can help you with math word problems. What specific question do you need help with?  \n2. Of course! Let me know the problem and I’ll walk you through it.  \n3. Definitely! Share the word problem and I’ll help you solve it step by step."
+      ]
+    },
+    {
+      "idx": 33,
+      "lang": "en",
+      "context": "Person A: happy birthday lil bro\nPerson B: thankssss\nPerson A: you're officially old now\nPerson B: im 22 wtf",
+      "reference": "Person A: exactly. ancient",
+      "generated": "1. That’s still pretty young!  \n2. 22 is the new 18, bro.  \n3. Still got a few years left to go.",
+      "candidates": [
+        "1. That’s still young, though!  \n2. 22 is the new 18, bro.  \n3. You’re still pretty young for this world.",
+        "1. That’s still pretty young!  \n2. 22 is the new 18, bro.  \n3. Still got a few years left to go.",
+        "1. That’s still young, though!  \n2. 22 is the new 18, bro.  \n3. You’re still the youngest here."
+      ]
+    },
+    {
+      "idx": 34,
+      "lang": "en",
+      "context": "Person A: where r u i told u 7pm\nPerson B: stuck in traffic sorry\nPerson A: u always do this\nPerson B: i know im sorry. 15 min away",
+      "reference": "Person A: fine. drive safe",
+      "generated": "1. I know, I'm really sorry about the traffic.  \n2. I’ll wait here until you get here.  \n3. Maybe we can reschedule tomorrow?",
+      "candidates": [
+        "1. I know, I'm really sorry about the traffic.  \n2. I’ll wait here until you get here.  \n3. Maybe we can reschedule tomorrow?",
+        "1. I'm sorry things didn't go as planned.  \n2. I’ll wait if you’re still stuck.  \n3. Let me know when you’re closer.",
+        "1. I know, I’m sorry about the traffic.  \n2. I’ll try to be faster next time.  \n3. It’s not excusable, but I’m on my way."
+      ]
+    },
+    {
+      "idx": 35,
+      "lang": "en",
+      "context": "Person A: grocery list: milk, eggs, bread, bananas\nPerson B: anything else\nPerson A: oh and toilet paper",
+      "reference": "Person B: k. lemme know if u remember more",
+      "generated": "1. Need more?  \n2. That’s a good list!  \n3. Don’t forget the soap!",
+      "candidates": [
+        "1. Oh, don't forget the toilet paper! That's a must.  \n2. Toilet paper? You’re serious? That’s a big addition.  \n3. Did you just add toilet paper to the list? Wow, thanks!",
+        "1. Oh, don't forget the toilet paper! That's a must.  \n2. Toilet paper? You're planning a long trip?  \n3. Did you forget something important?",
+        "1. Need more?  \n2. That’s a good list!  \n3. Don’t forget the soap!"
+      ]
+    },
+    {
+      "idx": 36,
+      "lang": "en",
+      "context": "Person A: the dog ate my homework\nPerson B: thats not gonna fly with ur teacher\nPerson A: no seriously, max ate my notebook",
+      "reference": "Person B: omg send a pic to the teacher then",
+      "generated": "1. That’s a serious problem, Max did that?  \n2. You need to talk to the teacher about it.  \n3. Maybe Max needs a lesson on responsibility.",
+      "candidates": [
+        "1. That’s a serious problem, Max did that?  \n2. You need to talk to the teacher about it.  \n3. Maybe Max needs a lesson on responsibility.",
+        "1. That’s a bad situation, Max didn’t mean to.  \n2. You should talk to the teacher about it.  \n3. Maybe Max just wanted to help with your work.",
+        "1. That’s a mess, Max did that on purpose.  \n2. You need to talk to the teacher about it.  \n3. Maybe Max just wanted to help you study."
+      ]
+    },
+    {
+      "idx": 37,
+      "lang": "en",
+      "context": "Person A: dad fell asleep on the couch again\nPerson B: with the tv on?\nPerson A: of course",
+      "reference": "Person B: just leave him be lol",
+      "generated": "1. That’s a classic case of dad’s “relaxation routine.”  \n2. He’s probably dreaming about the couch being a bed.  \n3. Better wake him up before the TV turns off.",
+      "candidates": [
+        "1. That’s a classic case of dad’s “I’m trying to relax” routine.  \n2. He’s probably dreaming about the couch being a bed.  \n3. Maybe he’s just tired of being awake.",
+        "1. That’s a classic case of dad’s “relaxation routine.”  \n2. He’s probably dreaming about the couch being a bed.  \n3. Better wake him up before the TV turns off.",
+        "1. That’s a regular occurrence.  \n2. He’s been doing it a lot lately.  \n3. Maybe he needs a better sleep schedule."
+      ]
+    },
+    {
+      "idx": 38,
+      "lang": "en",
+      "context": "Person A: hi, my food still hasn't arrived\nPerson B: im sorry to hear that. can i get your order number\nPerson A: #A4892\nPerson B: checking now... the driver had a flat tire. its been reassigned\nPerson A: how long now",
+      "reference": "Person B: around 20 more minutes. we'll add a $5 credit for the trouble",
+      "generated": "1. I see, thanks for the update.  \n2. That’s unfortunate, how long until it arrives?  \n3. I hope it’s quick, I’m getting hungry.",
+      "candidates": [
+        "1. I see, thanks for the update.  \n2. That’s unfortunate, how long until it arrives?  \n3. I hope it’s quick, I’m getting hungry.",
+        "1. I see, thanks for the update.  \n2. That’s unfortunate, how long until it arrives?  \n3. I hope it’s quick, thanks for letting me know.",
+        "1. I see, thank you for the update.  \n2. That’s unfortunate, how long until it arrives?  \n3. I’m sorry for the delay, is there anything else I can help with?"
+      ]
+    },
+    {
+      "idx": 39,
+      "lang": "en",
+      "context": "Person A: i need to return this shirt\nPerson B: sure, do u have the receipt\nPerson A: no but i paid with my card\nPerson B: no problem, can i see the card and the item",
+      "reference": "Person A: here u go",
+      "generated": "1. I can show you the card and the shirt.  \n2. I’ll check if the shirt is still in good condition.  \n3. Let me scan the shirt to verify the purchase.",
+      "candidates": [
+        "1. I can show you the card and the shirt.  \n2. I’ll check if the shirt is still in good condition.  \n3. Let me scan the shirt to verify the purchase.",
+        "1. I can show you the card and the shirt.  \n2. I’ll check the card details for you.  \n3. Let me verify the transaction with the card.",
+        "1. I can show you the card and the shirt.  \n2. I’ll check if the card is valid for return.  \n3. Let me verify the purchase details with the card."
+      ]
+    },
+    {
+      "idx": 40,
+      "lang": "en",
+      "context": "Person A: is the gym open tomorrow\nPerson B: yes 6am to 11pm\nPerson A: even on the public holiday?\nPerson B: holiday hours are 8am to 8pm",
+      "reference": "Person A: ok thanks",
+      "generated": "1. Oh, I didn’t know they change hours on holidays.  \n2. Thanks for the update, I’ll plan accordingly.  \n3. So I can still go even though it’s a holiday?",
+      "candidates": [
+        "1. Oh, I didn't know they change hours on holidays.  \n2. Thanks for the info, I’ll plan my workout accordingly.  \n3. So I can still go even though it’s a holiday?",
+        "1. Oh, I wasn't aware they change hours on holidays.  \n2. That’s a good thing, I’ll make sure to go early.  \n3. Do they close at 8pm on holidays? I need to plan.",
+        "1. Oh, I didn’t know they change hours on holidays.  \n2. Thanks for the update, I’ll plan accordingly.  \n3. So I can still go even though it’s a holiday?"
+      ]
+    },
+    {
+      "idx": 41,
+      "lang": "en",
+      "context": "Person A: my flight got cancelled\nPerson B: oh no which one\nPerson A: MH128 to singapore\nPerson B: checking... we can rebook u on the 9pm flight no fee\nPerson A: anything earlier?",
+      "reference": "Person B: next available before that is fully booked. 9pm is the earliest",
+      "generated": "1. That’s great, thanks!  \n2. Is there a refund option?  \n3. Can I get a meal on the new flight?",
+      "candidates": [
+        "1. That’s great, thanks!  \n2. Is there a refund option?  \n3. Can I get a meal on the new flight?",
+        "1. That’s great, thanks for the rebook.  \n2. Is there a chance of a refund?  \n3. What’s the seating arrangement on that flight?",
+        "1. Can I get a flight at 9pm tomorrow?  \n2. Is there a chance of an earlier departure?  \n3. Does the 9pm flight have any delays?"
+      ]
+    },
+    {
+      "idx": 42,
+      "lang": "en",
+      "context": "Person A: my account got locked out\nPerson B: let me help. can i verify your registered email\nPerson A: john.doe@gmail.com",
+      "reference": "Person B: thanks. ill send a reset link now. it should arrive in 2 min",
+      "generated": "1. I’ll send a verification link to john.doe@gmail.com.  \n2. Let me check the email address you provided.  \n3. I’ll confirm the email to unlock your account.",
+      "candidates": [
+        "1. I’ll send a verification link to john.doe@gmail.com.  \n2. Let me check if that email is linked to your account.  \n3. I’ll confirm the email and unlock your account.",
+        "1. I’ll send a verification link to john.doe@gmail.com.  \n2. Let me check the email address you provided.  \n3. I’ll confirm the email to unlock your account.",
+        "1. I’ll verify that email for you.  \n2. Let me check the email address.  \n3. I’ll confirm the email to unlock your account."
+      ]
+    },
+    {
+      "idx": 43,
+      "lang": "en",
+      "context": "Person A: hi looking for the cardiologist\nPerson B: dr. lim? hes on level 3, clinic 12\nPerson A: thanks. do i need to register first?",
+      "reference": "Person B: yes at the counter on the same floor",
+      "generated": "1. Yes, you'll need to register at the front desk before seeing Dr. Lim.  \n2. Registration is required to schedule your appointment with Dr. Lim.  \n3. You should register first to secure a slot with Dr. Lim.",
+      "candidates": [
+        "1. Yes, you'll need to register at the front desk before seeing Dr. Lim.  \n2. Registration is required to schedule your appointment with Dr. Lim.  \n3. You should register first to secure a slot with Dr. Lim.",
+        "1. Yes, you'll need to register at the front desk before seeing Dr. Lim.  \n2. Registration is required to schedule your appointment with Dr. Lim.  \n3. You should register first to get your appointment set with Dr. Lim.",
+        "1. Yes, you'll need to register at the front desk before seeing Dr. Lim.  \n2. Registration is required to schedule your appointment with Dr. Lim.  \n3. You should register first to secure your slot with Dr. Lim."
+      ]
+    },
+    {
+      "idx": 44,
+      "lang": "en",
+      "context": "Person A: guys what time we meeting at the airport\nPerson B: flight is 9am so... 6am?\nPerson C: thats too early. 630 should be fine\nPerson A: checkin closes 45 min before, lets do 615\nPerson B: fine. uber or grab?",
+      "reference": "Person C: ill drive. ill pick u both up at 530",
+      "generated": "1. Uber is easier, I’ll grab a coffee first.  \n2. Grab is fine, I’ll be ready by 6:15.  \n3. Let’s go with Uber, I need to get some sleep.",
+      "candidates": [
+        "1. Uber is easier, I’ll grab a coffee first.  \n2. Grab is fine, I’ll be ready by 6:15.  \n3. Let’s go with Uber, I need to get some sleep.",
+        "1. Uber would be faster.  \n2. Grab might be cheaper.  \n3. Let’s go with Uber then.",
+        "1. Uber would be faster.  \n2. Grab is cheaper, maybe.  \n3. Let’s go with Uber then."
+      ]
+    },
+    {
+      "idx": 45,
+      "lang": "en",
+      "context": "Person A: birthday plans tonight?\nPerson B: thought we're doing the rooftop bar\nPerson C: the rooftop is fully booked\nPerson A: wait what\nPerson C: i tried. they said next slot is 11pm\nPerson B: ugh. plan b?",
+      "reference": "Person A: house party at mine?",
+      "generated": "1. We’ll try another spot then.  \n2. Maybe a restaurant instead?  \n3. Let’s check a different bar online.",
+      "candidates": [
+        "1. Maybe we can find another spot nearby.  \n2. That’s a problem. Let’s check another venue.  \n3. Ugh, okay, let’s try a different place then.",
+        "1. Ugh, that’s a problem. Maybe we can find another place.  \n2. Maybe we can go to a different bar nearby.  \n3. Let’s check if there’s a later time slot available.",
+        "1. We’ll try another spot then.  \n2. Maybe a restaurant instead?  \n3. Let’s check a different bar online."
+      ]
+    },
+    {
+      "idx": 46,
+      "lang": "en",
+      "context": "Person A: trip to bali — whos in\nPerson B: im in\nPerson C: depends on dates. when\nPerson A: june 15-22\nPerson C: i have a wedding june 18 :(\nPerson B: can we shift it to the week after?",
+      "reference": "Person A: lemme check flights",
+      "generated": "1. Sorry, can't shift the wedding. Maybe we can still go in June?  \n2. Wedding is a big deal, maybe we can plan another time?  \n3. June 15-22 is great, but I’ll have to miss the wedding.",
+      "candidates": [
+        "1. Sorry, can't shift the wedding. Maybe we can still go in June?  \n2. Wedding is a big deal, maybe we can plan another time?  \n3. June 15-22 is great, but I’ll have to miss the wedding.",
+        "1. Sorry, can't move the wedding. Maybe we can still plan another time.  \n2. That’s a tough spot. Let’s try to find another date that works for everyone.  \n3. Wedding on the 18th? Maybe we can adjust our trip to avoid that week.",
+        "1. Sorry, can't shift the wedding. Maybe we can still plan around it.  \n2. Wedding is a priority, but let's see if we can adjust our plans.  \n3. That’s a problem. Maybe we need to reschedule our trip."
+      ]
+    },
+    {
+      "idx": 47,
+      "lang": "en",
+      "context": "Person A: secret santa budget?\nPerson B: 50?\nPerson C: thats steep. 30?\nPerson A: 30 sounds fair\nPerson B: ok 30 it is. when do we draw",
+      "reference": "Person A: this friday at the office",
+      "generated": "1. Let's draw tomorrow then.  \n2. Perfect, I'll prepare the names.  \n3. Tomorrow at 7 PM?",
+      "candidates": [
+        "1. Let's draw tomorrow then.  \n2. Perfect, I'll prepare the names.  \n3. Tomorrow at 7 PM?",
+        "1. Let's draw tomorrow then.  \n2. Tomorrow works for me.  \n3. Drawing tomorrow sounds good.",
+        "1. Let’s draw tomorrow then.  \n2. Perfect, I’ll bring the names.  \n3. Need a timer to keep it fair."
+      ]
+    },
+    {
+      "idx": 48,
+      "lang": "en",
+      "context": "Person A: potluck saturday — what r u bringing\nPerson B: pasta salad probably\nPerson C: ill do the dessert",
+      "reference": "Person A: perfect. ive got mains covered",
+      "generated": "1. Sounds good! What’s your pasta salad recipe?  \n2. Nice, I’ll bring the drinks then.  \n3. Dessert is a great choice—what will it be?",
+      "candidates": [
+        "1. Sounds good! I'll bring some chips and dip.  \n2. Nice, I'll handle the drinks then.  \n3. Cool, I'll make sure the kitchen is ready.",
+        "1. Sounds good! I’ll bring some chips and dip.  \n2. Nice, I’ll handle the drinks then.  \n3. Cool, I’ll make sure to taste the pasta salad!",
+        "1. Sounds good! What’s your pasta salad recipe?  \n2. Nice, I’ll bring the drinks then.  \n3. Dessert is a great choice—what will it be?"
+      ]
+    },
+    {
+      "idx": 49,
+      "lang": "en",
+      "context": "Person A: study group sunday?\nPerson B: ya which library\nPerson C: the one near central. it has power outlets\nPerson A: 10am to 4pm?",
+      "reference": "Person B: make it 11. i sleep in on sundays",
+      "generated": "1. That works, I’ll bring my laptop.  \n2. Perfect, I need to charge my phone.  \n3. Let me check the library hours too.",
+      "candidates": [
+        "1. That works, I’ll bring my laptop.  \n2. Great, I’ll check the library layout.  \n3. Let me grab a notebook and meet there.",
+        "1. That works, I’ll bring my laptop.  \n2. Perfect, I need to charge my phone.  \n3. Let me check the library hours too.",
+        "1. That works, I’ll bring my notes.  \n2. Perfect, I need to charge my laptop.  \n3. Let me check the library hours too."
+      ]
+    },
+    {
+      "idx": 50,
+      "lang": "en",
+      "context": "Person A: hey, ur dog was barking all night\nPerson B: omg im so sorry\nPerson A: everything ok?\nPerson B: she had a stomach issue. taking her to the vet today",
+      "reference": "Person A: hope she gets better",
+      "generated": "1. I'm sorry to hear that, hope she gets better.  \n2. That's awful, hope the vet can help.  \n3. Take care of her, she's lucky to have you.",
+      "candidates": [
+        "1. I'm sorry to hear that, hope she gets better.  \n2. That's awful, hope the vet can help.  \n3. Take care of her, she's lucky to have you.",
+        "1. I'm sorry to hear that, hope she gets better.  \n2. That's awful, wish you the best with her.  \n3. Stomach issues can be tough, take care of her.",
+        "1. I’m sorry to hear that, hope she’s okay.  \n2. That’s rough, hope the vet can help.  \n3. Take care of her, she’s a sweet dog."
+      ]
+    },
+    {
+      "idx": 51,
+      "lang": "en",
+      "context": "Person A: rent is due tomorrow just a reminder\nPerson B: got it. transferring now\nPerson A: ty\nPerson B: same account as last month?",
+      "reference": "Person A: yes",
+      "generated": "1. Yes, same account.  \n2. I’ll check the details.  \n3. Let me confirm the transfer.",
+      "candidates": [
+        "1. Yes, same account.  \n2. I’ll confirm with the bank.  \n3. Let me check the details again.",
+        "1. Yes, same account.  \n2. I’ll check the details again.  \n3. Let me confirm the transfer info.",
+        "1. Yes, same account.  \n2. I’ll check the details.  \n3. Let me confirm the transfer."
+      ]
+    },
+    {
+      "idx": 52,
+      "lang": "en",
+      "context": "Person A: the bathroom sink is clogged again\nPerson B: ill call the plumber tomorrow morning\nPerson A: can u use the hair drain thing too",
+      "reference": "Person B: i bought one last week ill try tonight",
+      "generated": "1. Sure, I'll try the hair drain thing first.  \n2. Maybe that will help, but I'll check.  \n3. Let me try the hair drain before calling the plumber.",
+      "candidates": [
+        "1. Sure, I can try the hair drain thing first.  \n2. Maybe that’ll work instead of calling the plumber.  \n3. Let me check the hair drain before I call the plumber.",
+        "1. Sure, I can try the hair drain tool before calling the plumber.  \n2. I’ll check the hair drain first to see if it works.  \n3. Let me see if the hair drain can unclog it without a plumber.",
+        "1. Sure, I'll try the hair drain thing first.  \n2. Maybe that will help, but I'll check.  \n3. Let me try the hair drain before calling the plumber."
+      ]
+    },
+    {
+      "idx": 53,
+      "lang": "en",
+      "context": "Person A: hi i have an appointment at 3\nPerson B: name?\nPerson A: sarah lim, haircut",
+      "reference": "Person B: yes please take a seat, jenny will be with u in 5",
+      "generated": "1. Hello Sarah, looking forward to your haircut!  \n2. Sarah Lim, great to have you at 3.  \n3. Hi Sarah, see you at 3 for your haircut.",
+      "candidates": [
+        "1. Hello Sarah, looking forward to your haircut!  \n2. Sarah Lim, great to have you at 3.  \n3. Hi Sarah, see you at 3 for your haircut.",
+        "1. Hello Sarah, looking forward to your haircut!  \n2. Sarah Lim, great to have you at 3.  \n3. Hi Sarah, see you at 3 for your haircut.",
+        "1. Hello Sarah, looking forward to your haircut!  \n2. Sarah Lim, glad to have you.  \n3. Hi Sarah, see you at 3 for your haircut."
+      ]
+    },
+    {
+      "idx": 54,
+      "lang": "en",
+      "context": "Person A: my tooth has been hurting for 2 days\nPerson B: which side\nPerson A: lower right molar\nPerson B: ok ill take a look. lets get an xray first\nPerson A: is it gonna hurt",
+      "reference": "Person B: no, the xray is painless. promise",
+      "generated": "1. It should only hurt slightly during the x-ray.  \n2. We’ll minimize discomfort, don’t worry.  \n3. The x-ray is quick and necessary for diagnosis.",
+      "candidates": [
+        "1. It should feel better after the x-ray and treatment.  \n2. We’ll minimize discomfort with numbing gel.  \n3. Let’s get it checked as soon as possible.",
+        "1. It should only hurt slightly during the x-ray.  \n2. We’ll minimize discomfort, don’t worry.  \n3. The x-ray is quick and necessary for diagnosis.",
+        "1. It should feel better after the x-ray and treatment.  \n2. The x-ray will help us see what’s causing the pain.  \n3. We’ll make sure to minimize any discomfort during the process."
+      ]
+    },
+    {
+      "idx": 55,
+      "lang": "en",
+      "context": "Person A: ur car is blocking mine\nPerson B: omg sorry im coming down now\nPerson A: tysm im running late",
+      "reference": "Person B: 1 min",
+      "generated": "1. No problem, I'll move quickly.  \n2. Glad you're okay, stay safe.  \n3. Thanks, I really needed that space.",
+      "candidates": [
+        "1. No problem, I'll move quickly.  \n2. Glad you're okay, stay safe.  \n3. Thanks, I really needed that space.",
+        "1. No problem, I'll move quickly.  \n2. Glad you're okay, stay safe.  \n3. Thanks, I really needed that space.",
+        "1. No problem, I'll move quickly.  \n2. Glad you're okay, hurry up.  \n3. Thanks, I really needed that space."
+      ]
+    },
+    {
+      "idx": 56,
+      "lang": "en",
+      "context": "Person A: package was left in the rain\nPerson B: oh no. is the item damaged\nPerson A: the box is soaked but havent opened yet",
+      "reference": "Person B: pls open and lmk. ill arrange a replacement if needed",
+      "generated": "1. That’s a mess. Let me know if you need help drying it out.  \n2. Maybe it’s still usable. Wait until it dries completely.  \n3. You should check for water damage before opening.",
+      "candidates": [
+        "1. That’s a mess. Let me know if you need help drying it out.  \n2. Maybe it’s still usable. Wait until it dries completely.  \n3. You should check for water damage before opening.",
+        "1. That's a mess. Maybe dry it out first before opening.  \n2. Hopefully it's not too bad. Let me know if you need help.  \n3. Oh dear, you’ll have to be careful when you open it.",
+        "1. That’s a mess. Let me know if you need help drying it out.  \n2. Maybe it’s still usable. Wait until it’s dry before opening.  \n3. You should check for any water damage before opening the box."
+      ]
+    },
+    {
+      "idx": 57,
+      "lang": "en",
+      "context": "Person A: did u finish using the washing machine\nPerson B: yeah just took mine out, its all urs\nPerson A: thx",
+      "reference": "Person B: btw the dryer is acting weird again",
+      "generated": "1. You're welcome! Let me know if you need anything else.  \n2. No problem, glad I could help.  \n3. Thanks, I’ll make sure to keep it clean!",
+      "candidates": [
+        "1. You're welcome! Let me know if you need anything else.  \n2. No problem, glad I could help.  \n3. Thanks, I’ll make sure to keep it clean!",
+        "1. You're welcome! Let me know if you need anything else.  \n2. No problem, glad I could help.  \n3. Appreciate it! Everything looks good?",
+        "1. You're welcome! Let me know if you need anything else.  \n2. No problem, glad I could help.  \n3. Thanks, I’ll keep it clean for you!"
+      ]
+    },
+    {
+      "idx": 58,
+      "lang": "en",
+      "context": "Person A: ur uber here yet\nPerson B: 2 min away\nPerson A: ok ill come down\nPerson B: white toyota plate VBX",
+      "reference": "Person A: got it",
+      "generated": "1. Got it, I'll be there in 2 minutes.  \n2. That's the car I saw at the corner.  \n3. I'll wait for you right outside.",
+      "candidates": [
+        "1. Got it, I'll be there in two minutes.  \n2. I'm on my way, just need a few more minutes.  \n3. I'm coming, and I'm driving a white Toyota with plate VBX.",
+        "1. Got it, I'll be ready when you arrive.  \n2. I see the plate, thanks for the heads-up.  \n3. Just need to make sure I get there on time.",
+        "1. Got it, I'll be there in 2 minutes.  \n2. That's the car I saw at the corner.  \n3. I'll wait for you right outside."
+      ]
+    },
+    {
+      "idx": 59,
+      "lang": "en",
+      "context": "Person A: i locked myself out again\nPerson B: are u serious\nPerson A: the spare is still at ur place right\nPerson B: yeah come grab it im home",
+      "reference": "Person A: you're a lifesaver",
+      "generated": "1. Thanks, I'll grab it right away.  \n2. You're a lifesaver, thanks!  \n3. I owe you one, let me pay it back.",
+      "candidates": [
+        "1. Thanks, I'll grab it right away.  \n2. You're a lifesaver, thanks!  \n3. I owe you one, let me pay it back.",
+        "1. Thanks, I'll grab it right away.  \n2. Yeah, I'll be there in 10.  \n3. Got it, will pick it up now.",
+        "1. Thanks, I'll grab it right away.  \n2. You're the best, I owe you one.  \n3. Let me just get my keys, I'm on my way."
+      ]
+    },
+    {
+      "idx": 60,
+      "lang": "zh",
+      "context": "Person A: 晚上吃啥\nPerson B: 随便 你定\nPerson A: 火锅?\nPerson B: 可以啊 海底捞还是小肥羊\nPerson A: 海底捞吧 上次小肥羊太咸了",
+      "reference": "Person B: ok 我七点到",
+      "generated": "1. 海底捞好，人多热闹。  \n2. 好的，那我订海底捞。  \n3. 海底捞不错，上次那家确实太咸了。",
+      "candidates": [
+        "1. 海底捞好，人多热闹。  \n2. 好的，那我订海底捞。  \n3. 海底捞不错，上次那家确实太咸了。",
+        "1. 海底捞不错，人多热闹。  \n2. 好的，那我去订位。  \n3. 海底捞的菜 pretty 味道。",
+        "1. 海底捞不错，人多热闹。  \n2. 好的，那我们去海底捞。  \n3. 海底捞吧，上次小肥羊太咸了。"
+      ]
+    },
+    {
+      "idx": 61,
+      "lang": "zh",
+      "context": "Person A: 你看了昨晚那集没\nPerson B: 看了 太离谱了\nPerson A: 我没想到他真的会死\nPerson B: 下周肯定有反转",
+      "reference": "Person A: 希望吧 不然我弃剧",
+      "generated": "1. 真的吗？我还没看呢，先给你留着。  \n2. 反转？那得看剧情怎么发展了。  \n3. 哎，我早就觉得他不会死的。",
+      "candidates": [
+        "1. 真的吗？我还没看呢，先给你留着。  \n2. 反转？那得看剧情怎么发展了。  \n3. 哎，我早就觉得他不会死的。",
+        "1. 真的吗？我还没看呢，先看看吧。  \n2. 反转？那得等下周才能知道啦。  \n3. 他死得也太突然了，有点意外。",
+        "1. 真的吗？我还没看呢，先记下来。  \n2. 反转？那得看剧情怎么发展了。  \n3. 好吧，那我先去追更了。"
+      ]
+    },
+    {
+      "idx": 62,
+      "lang": "zh",
+      "context": "Person A: 周末去爬山?\nPerson B: 哪座\nPerson A: 云顶\nPerson B: 走路上去吗 那要走多久\nPerson A: 三小时左右\nPerson B: ...坐缆车不行吗",
+      "reference": "Person A: 懒鬼",
+      "generated": "1. 可以坐缆车，不过价格有点贵。  \n2. 缆车方便，但人多可能排队。  \n3. 你更想走还是坐缆车？",
+      "candidates": [
+        "1. 可以坐缆车，不过价格有点贵。  \n2. 缆车方便，但人多可能排队。  \n3. 你更想走还是坐缆车？",
+        "1. 可以坐缆车，但人多可能排队。  \n2. 缆车更省时，你愿意试试吗？  \n3. 你更喜欢步行还是坐缆车？",
+        "1. 缆车确实方便，不过想体验徒步的感觉也可以。  \n2. 缆车的话更省时间，你更倾向哪种方式？  \n3. 云顶的缆车票早鸟价便宜，可以考虑一下。"
+      ]
+    },
+    {
+      "idx": 63,
+      "lang": "zh",
+      "context": "Person A: 我刚被老板骂了\nPerson B: 怎么了\nPerson A: PPT写错了一个数字\nPerson B: 他至于吗\nPerson A: 他就那样 我习惯了\nPerson B: 晚上喝一杯?",
+      "reference": "Person A: 必须的",
+      "generated": "1. 哎，真是的，他太严格了。  \n2. 你别担心，我陪你喝一杯。  \n3. 他这样也太不讲道理了。",
+      "candidates": [
+        "1. 哎，真是的，他太严格了。  \n2. 你别担心，我陪你喝一杯。  \n3. 他这样也太不讲道理了。",
+        "1. 好的，我请客。  \n2. 你先别生气，我陪你聊聊天。  \n3. 以后注意点，别犯低级错误。",
+        "1. 哎，真是倒霉，不过喝一杯解解闷。  \n2. 他这样也太不专业了，真是气人。  \n3. 好吧，那晚上见，放松一下吧。"
+      ]
+    },
+    {
+      "idx": 64,
+      "lang": "zh",
+      "context": "Person A: 新店开张了 要不要去\nPerson B: 哪家\nPerson A: 就是那家网红咖啡\nPerson B: 排队多吗\nPerson A: 下午应该还好",
+      "reference": "Person B: 走",
+      "generated": "1. 那我下午去吧，听说咖啡不错。  \n2. 人多的话可能得等一会儿。  \n3. 值得去，值得一试。",
+      "candidates": [
+        "1. 那我下午去吧，听说咖啡不错。  \n2. 人多的话可能得等一会儿。  \n3. 值得去，值得一试。",
+        "1. 那我下午去试试看吧。  \n2. 网红咖啡也挺期待的。  \n3. 不排的话就去，不然就改天。",
+        "1. 那我先去看看，人少的话就去。  \n2. 网红咖啡也挺期待的，去体验一下。  \n3. 下午去应该不错，不排队也挺好。"
+      ]
+    },
+    {
+      "idx": 65,
+      "lang": "zh",
+      "context": "Person A: 我跟你说 我中彩票了\nPerson B: 多少\nPerson A: 30块\nPerson B: ...你认真的吗\nPerson A: 也是钱啊",
+      "reference": "Person B: 好好好 请我喝奶茶",
+      "generated": "1. 哈哈，这真是个冷笑话。  \n2. 你是不是在开玩笑？  \n3. 30块的彩票，中了也挺划算。",
+      "candidates": [
+        "1. 哈哈，这真是个冷笑话。  \n2. 你是不是在开玩笑？  \n3. 30块的彩票，中了也挺划算。",
+        "1. 你这是开玩笑吧？30块中彩票？  \n2. 30块？那不就是买彩票的票价吗？  \n3. 哈哈，你这是中了“幸运30”吧？",
+        "1. 30块？这哪叫中彩票啊。  \n2. 你是不是在开玩笑？  \n3. 真的？那得先去银行开户。"
+      ]
+    },
+    {
+      "idx": 66,
+      "lang": "zh",
+      "context": "Person A: 你猫还在你家吗\nPerson B: 在啊 怎么了\nPerson A: 我下班可以来撸吗\nPerson B: 随时 它最近特别粘人",
+      "reference": "Person A: 好哒",
+      "generated": "1. 好的，我下班就来。  \n2. 猫咪这么粘人，你得好好照顾它。  \n3. 那我先去接它，等我回来。",
+      "candidates": [
+        "1. 好的，我下班就来。  \n2. 猫咪这么粘人，你得好好照顾它。  \n3. 那我先去接它，等我回来。",
+        "1. 好的，我下班就来。  \n2. 它现在 probably 在沙发上等着呢。  \n3. 你来的时候它可能已经等你了。",
+        "1. 好的，我下班就来。  \n2. 它现在就在客厅呢。  \n3. 你来的时候它可能还在睡觉。"
+      ]
+    },
+    {
+      "idx": 67,
+      "lang": "zh",
+      "context": "Person A: 今天好累\nPerson B: 怎么了宝\nPerson A: 加班到现在\nPerson B: 我等你回来 给你按摩好不好",
+      "reference": "Person A: 你最好了",
+      "generated": "1. 好的，等我回来就给你按摩。  \n2. 谢谢你，真的好想休息一下。  \n3. 你先休息，我尽快回来。",
+      "candidates": [
+        "1. 好的，等我回来就给你按摩。  \n2. 谢谢你，真的好想休息一下。  \n3. 你先休息，我尽快回来。",
+        "1. 好的，等我回来就给你按摩。  \n2. 谢谢你，真的好想休息一下。  \n3. 你先休息，我尽快回来。",
+        "1. 好的，等我回来就给你按摩。  \n2. 谢谢你，真的好想休息一下。  \n3. 你先休息，我尽快回来。"
+      ]
+    },
+    {
+      "idx": 68,
+      "lang": "zh",
+      "context": "Person A: 你又忘记倒垃圾了\nPerson B: 诶 我马上去\nPerson A: 都说了几次了\nPerson B: 知道错了下次一定",
+      "reference": "Person A: 每次都这么说",
+      "generated": "1. 真的要我再提醒你吗？  \n2. 你是不是根本不在乎？  \n3. 下次记得别让我说第N次。",
+      "candidates": [
+        "1. 真的要我再提醒你吗？  \n2. 你是不是根本不在乎？  \n3. 下次记得别让我说第N次。",
+        "1. 真的要再提醒你一次吗？  \n2. 倒垃圾是小事，别这么较真。  \n3. 以后记得，别让我说第三次。",
+        "1. 真的吗？我下次一定记得。  \n2. 好吧，我这就去倒。  \n3. 你别生气，我真的改了。"
+      ]
+    },
+    {
+      "idx": 69,
+      "lang": "zh",
+      "context": "Person A: 情人节想吃什么\nPerson B: 你定就好\nPerson A: 每次都让我定 累\nPerson B: 好啦那西餐 上次那家",
+      "reference": "Person A: 可以 我订位",
+      "generated": "1. 好吧，那我来订吧，你别总抢着。  \n2. 西餐？上次那家确实不错。  \n3. 你这么坚持，我就不反对了。",
+      "candidates": [
+        "1. 好吧，那我来订吧，你别总抢着。  \n2. 西餐？上次那家确实不错。  \n3. 你这么坚持，我就不反对了。",
+        "1. 好吧，那我来订吧，不过你得陪我去。  \n2. 西餐？上次那家我还没去呢。  \n3. 你这么坚持，那我先订好，你别后悔。",
+        "1. 那我来定吧，这次换我点。  \n2. 西餐不错，上次味道真好。  \n3. 你来定的话，我就不累了。"
+      ]
+    },
+    {
+      "idx": 70,
+      "lang": "zh",
+      "context": "Person A: 你在哪\nPerson B: 刚下班 你呢\nPerson A: 在你家楼下\nPerson B: 你怎么不说一声\nPerson A: 想给你惊喜",
+      "reference": "Person B: 我马上回 等我十分钟",
+      "generated": "1. 哎呀，真是贴心！  \n2. 你这惊喜太暖心了。  \n3. 真的没想到你会这么想我。",
+      "candidates": [
+        "1. 哎呀，真是贴心！  \n2. 你这惊喜太暖心了。  \n3. 真的没想到你会这么想我。",
+        "1. 哎呀，真是贴心！  \n2. 你这惊喜太暖心了。  \n3. 原来是想给我惊喜啊。",
+        "1. 原来是这样，我早该知道。  \n2. 真的太贴心了，谢谢你。  \n3. 以后记得提前说，我再不会这么惊讶了。"
+      ]
+    },
+    {
+      "idx": 71,
+      "lang": "zh",
+      "context": "Person A: 周末回我家吃饭好不好\nPerson B: 你妈不会又问什么时候结婚吧\nPerson A: 我提前跟她说",
+      "reference": "Person B: 好吧 那我去",
+      "generated": "1. 好的，我提前跟她说过了。  \n2. 她可能只是想多关心一下。  \n3. 她 probably 只是想多问问进度。",
+      "candidates": [
+        "1. 好的，我提前跟她说过了。  \n2. 她可能只是想多关心一下。  \n3. 她 probably 只是想多问问进度。",
+        "1. 好的，我提前跟她说过了。  \n2. 她可能只是想多关心一下。  \n3. 她 probably 只是想多问问。",
+        "1. 好的，我提前跟她说过了。  \n2. 妈妈 probably 不会太担心。  \n3. 她 probably 只是想多了解情况。"
+      ]
+    },
+    {
+      "idx": 72,
+      "lang": "zh",
+      "context": "Person A: 我们是不是好久没看电影了\nPerson B: 确实\nPerson A: 今晚?\nPerson B: 看什么\nPerson A: 随便都行 反正我看你",
+      "reference": "Person B: 油腻",
+      "generated": "1. 好的，今晚我陪你看电影。  \n2. 你选吧，我陪你看任何电影。  \n3. 今晚正好，我们去看新上映的吧。",
+      "candidates": [
+        "1. 好的，今晚我陪你看电影。  \n2. 你选吧，我陪你看任何电影。  \n3. 今晚正好，我们去看新上映的吧。",
+        "1. 好的，我陪你去看吧。  \n2. 今晚看什么电影你决定。  \n3. 那我准备爆米花，你选电影吧。",
+        "1. 好啊，我正好想看部轻松的电影。  \n2. 你确定要我陪你吗？我可不想被你“盯”住。  \n3. 那今晚就去看《爱在黎明破晓前》吧。"
+      ]
+    },
+    {
+      "idx": 73,
+      "lang": "zh",
+      "context": "Person A: 明天的会改到下午了\nPerson B: 几点\nPerson A: 三点 会议室B\nPerson B: 收到 PPT你做完了吗",
+      "reference": "Person A: 还差最后一页",
+      "generated": "1. 没做完，明天得加班了。  \n2. 好的，我尽快完成。  \n3. 还没，可能得延后一下。",
+      "candidates": [
+        "1. 没做完，明天得加班了。  \n2. 好的，我尽快完成。  \n3. 还没，可能得延后一下。",
+        "1. 没做完，正在赶。  \n2. 早就做好了，放在共享文件夹。  \n3. 会提前半小时到，准备好了吗？",
+        "1. 还没，下午得赶赶。  \n2. 做好了，你拿去看看。  \n3. 暂时没，改天再做。"
+      ]
+    },
+    {
+      "idx": 74,
+      "lang": "zh",
+      "context": "Person A: 客户又改需求了\nPerson B: 改什么\nPerson A: 整个首页重做\nPerson B: 卧槽 又来\nPerson A: 工期不变",
+      "reference": "Person B: 他们真当我们是机器",
+      "generated": "1. 这次真的要重新来过了吧？  \n2. 工期不变的话，压力山大啊。  \n3. 需求改得这么频繁，真是头疼。",
+      "candidates": [
+        "1. 这次真的要重新来过了吧？  \n2. 工期不变的话，压力山大啊。  \n3. 需求改得这么频繁，真是头疼。",
+        "1. 真的吗？那得重新排期了。  \n2. 有点难搞，得赶紧跟客户沟通。  \n3. 工期不变的话，压力山大。",
+        "1. 压力山大，得加班赶工了。  \n2. 需求变动太频繁了，怎么应对？  \n3. 工期不变的话，只能加快节奏了。"
+      ]
+    },
+    {
+      "idx": 75,
+      "lang": "zh",
+      "context": "Person A: 你帮我看下这段代码\nPerson B: 哪里有问题\nPerson A: 循环里报错 我看不出来\nPerson B: 发我看看",
+      "reference": "Person A: 发了",
+      "generated": "1. 把代码发我，我帮你看看哪里出问题了。  \n2. 你把代码发给我，我帮你分析一下。  \n3. 代码发我，我帮你查查循环哪里有问题。",
+      "candidates": [
+        "1. 把代码发我，我帮你看看哪里出问题了。  \n2. 你把代码发给我，我帮你分析一下。  \n3. 代码发我，我帮你查查循环哪里有问题。",
+        "1. 把代码发我，我帮你看看哪里出问题了。  \n2. 你把代码发给我，我帮你分析一下。  \n3. 代码发我，我帮你检查循环部分的错误。",
+        "1. 把代码发给我，我帮你看看哪里出问题了。  \n2. 你把代码发给我，我帮你查查报错原因。  \n3. 代码发过来，我帮你分析循环哪里有问题。"
+      ]
+    },
+    {
+      "idx": 76,
+      "lang": "zh",
+      "context": "Person A: 今晚加班吗\nPerson B: 应该要 你呢\nPerson A: 我也是 一起叫外卖?\nPerson B: 好 就上次那家",
+      "reference": "Person A: 我下单",
+      "generated": "1. 好的，一起点上次那家。  \n2. 一起点吧，免得饿肚子。  \n3. 一起点，上次那家最香。",
+      "candidates": [
+        "1. 好的，一起点上次那家。  \n2. 一起点吧，免得饿肚子。  \n3. 一起点，上次那家最香。",
+        "1. 好的，一起点上次那家。  \n2. 一起点吧，省得再挑餐厅。  \n3. 一起点，那家味道还行。",
+        "1. 好的，一起点上次那家外卖。  \n2. 一起加班的话，外卖就顺路吧。  \n3. 那就一起点，上次那家比较熟。"
+      ]
+    },
+    {
+      "idx": 77,
+      "lang": "zh",
+      "context": "Person A: 下周年假批了\nPerson B: 几天\nPerson A: 五天 去日本\nPerson B: 羡慕 帮我带白色恋人",
+      "reference": "Person A: 没问题",
+      "generated": "1. 真的吗？日本旅行一定很有趣吧！  \n2. 白色恋人很好吃，记得带回来给我。  \n3. 五天刚好，去日本玩一定很开心！",
+      "candidates": [
+        "1. 真的吗？日本旅行一定很有趣吧！  \n2. 白色恋人很好吃，记得带回来给我。  \n3. 五天刚好，去日本玩一定很开心！",
+        "1. 真羡慕你去日本旅行，白色恋人我很喜欢！  \n2. 五天的日本之旅听起来很有趣，祝你玩得开心！  \n3. 帮你带白色恋人吧，希望你旅途愉快！",
+        "1. 真的吗？日本玩得开心哦！  \n2. 五天也够啦，白色恋人不错。  \n3. 希望你玩得愉快，记得多拍照片！"
+      ]
+    },
+    {
+      "idx": 78,
+      "lang": "zh",
+      "context": "Person A: 妈 我今晚不回来吃了\nPerson B: 怎么又不回来\nPerson A: 公司聚餐\nPerson B: 知道了 早点回来",
+      "reference": "Person A: 嗯",
+      "generated": "1. 好的，记得带饭回来。  \n2. 聚餐别太晚，注意安全。  \n3. 今晚就别回来了，明天再聚。",
+      "candidates": [
+        "1. 好的，记得带饭回来。  \n2. 聚餐别太晚，注意安全。  \n3. 今晚就别回来了，明天再聚。",
+        "1. 好的，记得带饭回来。  \n2. 聚餐别太晚，注意安全。  \n3. 今晚就别加班了，早点休息。",
+        "1. 看你这么晚才回，记得带伞。  \n2. 聚餐别太晚，别喝多啦。  \n3. 早点回来，别让妈妈担心。"
+      ]
+    },
+    {
+      "idx": 79,
+      "lang": "zh",
+      "context": "Person A: 爸 你药吃了没\nPerson B: 忘了 等下吃\nPerson A: 现在就去 不要拖",
+      "reference": "Person B: 好好 知道了",
+      "generated": "1. 好的，马上去吃。  \n2. 好的，我这就去。  \n3. 你催得紧，我赶紧去。",
+      "candidates": [
+        "1. 好的，马上去吃。  \n2. 好的，我这就去。  \n3. 你催得紧，我赶紧去。",
+        "1. 好的，我现在就去拿药。  \n2. 那我赶紧去，不耽误你。  \n3. 我马上去，不拖延了。",
+        "1. 好的，马上去吃。  \n2. 你这么着急，我这就走。  \n3. 好的，马上去拿药吃。"
+      ]
+    },
+    {
+      "idx": 80,
+      "lang": "zh",
+      "context": "Person A: 姐 借我五百\nPerson B: 又借 上次的呢\nPerson A: 下个月发工资还你\nPerson B: 你每次都这么说",
+      "reference": "Person A: 这次真的真的",
+      "generated": "1. 我不借，你别总借了。  \n2. 发工资我也不收，你别总这样。  \n3. 借吧，但这次你得先还上次的。",
+      "candidates": [
+        "1. 我不借，你别总借了。  \n2. 发工资我也不收，你别总这样。  \n3. 借吧，但这次你得先还上次的。",
+        "1. 我不借，你别总借了。  \n2. 发工资我也不收，你别总这样。  \n3. 你这样我真不借了，别总找我。",
+        "1. 我不借，你上次都没还。  \n2. 发工资我也不认。  \n3. 你别总借，我真受不了了。"
+      ]
+    },
+    {
+      "idx": 81,
+      "lang": "zh",
+      "context": "Person A: 爷爷身体怎么样\nPerson B: 好多了 上周复查医生说没事\nPerson A: 那就好 我周末回去看他",
+      "reference": "Person B: 他肯定开心",
+      "generated": "1. 很好，你周末去探望他，让他开心一下。  \n2. 你去吧，他一定很期待你的 visit。  \n3. 有你去陪他，他一定更安心。",
+      "candidates": [
+        "1. 很好，你周末去探望他，让他开心一下。  \n2. 你去吧，他一定很期待你的 visit。  \n3. 有你去陪他，他一定更安心。",
+        "1. 好的，周末见。  \n2. 你回去看看他，他一定很高兴。  \n3. 有空多陪陪他，别太忙。",
+        "1. 好的，周末去探望他，记得带点水果。  \n2. 你去吧，他一定很高兴看到你。  \n3. 有空多陪陪他，别太忙。"
+      ]
+    },
+    {
+      "idx": 82,
+      "lang": "zh",
+      "context": "Person A: 你好 我的外卖还没到\nPerson B: 请提供订单号\nPerson A: 12873\nPerson B: 查到了 骑手在路上 还有十分钟",
+      "reference": "Person A: 好的谢谢",
+      "generated": "1. 谢谢提醒，我再等一会儿。  \n2. 那我先等一下，别急。  \n3. 好的，我再确认一下订单状态。",
+      "candidates": [
+        "1. 谢谢提醒，我再等一会儿。  \n2. 那我先等一下，别急。  \n3. 好的，我再确认一下订单状态。",
+        "1. 谢谢提醒，我再等一下。  \n2. 那我先去等，别耽误了。  \n3. 好的，我再确认一下订单状态。",
+        "1. 谢谢提醒，我再等一下。  \n2. 那我先等一下，有消息再通知你。  \n3. 好的，我看看有没有其他问题。"
+      ]
+    },
+    {
+      "idx": 83,
+      "lang": "zh",
+      "context": "Person A: 我想退货\nPerson B: 请问什么原因\nPerson A: 尺码不对\nPerson B: 可以的 七天无理由退换",
+      "reference": "Person A: 怎么寄回",
+      "generated": "1. 好的，我帮您申请退换。  \n2. 那您需要保留商品和发票吗？  \n3. 七天内可以换其他尺码哦。",
+      "candidates": [
+        "1. 好的，我帮您申请退换。  \n2. 那您需要保留商品和发票吗？  \n3. 七天内可以换其他尺码哦。",
+        "1. 好的，我帮您申请退换。  \n2. 七天内可以退换，您方便提供订单号吗？  \n3. 您需要换其他尺码吗？",
+        "1. 那您需要保留商品和发票。  \n2. 您可以先联系客服处理。  \n3. 七天内可以退换，记得保留好凭证。"
+      ]
+    },
+    {
+      "idx": 84,
+      "lang": "zh",
+      "context": "Person A: 网络又断了\nPerson B: 您好 请问您的账号\nPerson A: 139xxxx8888\nPerson B: 查到了 您附近有线路故障 预计两小时内恢复",
+      "reference": "Person A: 好快点啊 我在远程开会",
+      "generated": "1. 谢谢告知，辛苦了。  \n2. 两小时恢复，我先等一下。  \n3. 附近有故障，我得去检查一下。",
+      "candidates": [
+        "1. 谢谢告知，辛苦了。  \n2. 两小时恢复，我先等一下。  \n3. 附近有故障，我得去检查一下。",
+        "1. 好的，我再等一下看是否能恢复。  \n2. 两小时恢复的话，我得先处理手头的工作。  \n3. 谢谢告知，我先尝试其他网络方式。",
+        "1. 好的，我先记下这个信息。  \n2. 两小时恢复的话，我得提前安排。  \n3. 谢谢告知，麻烦您再确认一下情况。"
+      ]
+    },
+    {
+      "idx": 85,
+      "lang": "ms",
+      "context": "Person A: jom makan tengahari\nPerson B: kat mana\nPerson A: nasi kandar line clear\nPerson B: ok jumpa kat sana 1pm",
+      "reference": "Person A: sip",
+      "generated": "1. Saya akan datang tepat pukul 1.  \n2. Terima kasih, tunggu saya sebentar.  \n3. Ada apa kejadian? Saya sebentar lagi.",
+      "candidates": [
+        "1. Saya akan datang tepat pukul 1.  \n2. Terima kasih, tunggu saya sebentar.  \n3. Ada apa kejadian? Saya sebentar lagi.",
+        "1. Terima kasih, saya akan datang.  \n2. Baik, tunggu saya sebentar.  \n3. Saya sudah siap, jumpa you di sana.",
+        "1. Saya akan sampai tepat pukul 1.  \n2. Nasi kandar line clear, saya tahu tempatnya.  \n3. Jumpa lagi, jangan tunggu lama-lama."
+      ]
+    },
+    {
+      "idx": 86,
+      "lang": "ms",
+      "context": "Person A: kau dah tengok cerita baru tu?\nPerson B: yang mana\nPerson A: yang kat netflix\nPerson B: belum lagi best tak",
+      "reference": "Person A: best gila kau kena tengok",
+      "generated": "1. Belum, lagi tunggu dulu.  \n2. Best la, nak tengok esok.  \n3. Tunggu je, dah ada rencana.",
+      "candidates": [
+        "1. Belum, lagi tunggu dulu.  \n2. Best la, nak tengok esok.  \n3. Tunggu je, dah ada rencana.",
+        "1. Belum, lagi tunggu dulu.  \n2. Mungkin nanti, dah ada masa.  \n3. Aku dengar ceritanya seru, kalau ada masa.",
+        "1. Masih tunggu, nak tengok esoklah.  \n2. Dah tengok, best sangat!  \n3. Kurang sikit, tapi still okay."
+      ]
+    },
+    {
+      "idx": 87,
+      "lang": "ms",
+      "context": "Person A: esok kelas tak\nPerson B: ada pukul 10\nPerson A: alamak aku terlupa ada assignment\nPerson B: due bila\nPerson A: esok jugak",
+      "reference": "Person B: selamat berjaga",
+      "generated": "1. Aku pun tak tahu, mungkin kena teruskan esok.  \n2. Terlambat juga, kalau tak segera mungkin kena kurang markah.  \n3. Aku akan cuba segera, mungkin ada masa untuk siapkan.",
+      "candidates": [
+        "1. Aku pun tak tahu, mungkin kena teruskan esok.  \n2. Terlambat juga, kalau tak segera mungkin kena kurang markah.  \n3. Aku akan cuba segera, mungkin ada masa untuk siapkan.",
+        "1. Aku juga terlupa, teruskan berusaha.  \n2. Aduh, esok sudah, cepat kerjain.  \n3. Tapi esok kelas juga, mungkin bisa nanti.",
+        "1. Aku punya, esok pukul 10.  \n2. Teruskan, aku bantu nanti.  \n3. Aduh, rugi, esok juga?"
+      ]
+    },
+    {
+      "idx": 88,
+      "lang": "ms",
+      "context": "Person A: weekend ni free?\nPerson B: free aku. ada plan?\nPerson A: futsal jom\nPerson B: berapa orang\nPerson A: 10 orang dah confirm",
+      "reference": "Person B: ok aku join",
+      "generated": "1. Kita ajak orang lain?  \n2. Aku join, mana orang lain?  \n3. Baik, kita kumpul lagi!",
+      "candidates": [
+        "1. Aku ikut, futsal mesti jadi!  \n2. 10 orang dah cukup, aku join.  \n3. Futsal lagi, aku sedia ikut!",
+        "1. Macamana kalau kita join?  \n2. Banyak orang, mungkin sikit.  \n3. Kena tanya lagi, takut tak cukup.",
+        "1. Kita ajak orang lain?  \n2. Aku join, mana orang lain?  \n3. Baik, kita kumpul lagi!"
+      ]
+    },
+    {
+      "idx": 89,
+      "lang": "ms",
+      "context": "Person A: mak abang dah balik?\nPerson B: belum lagi sayang\nPerson A: kenapa lambat sangat\nPerson B: jam teruk hari ni",
+      "reference": "Person A: ok suruh abang call bila dia balik",
+      "generated": "1. Maafkan aku, aku memang terlambat.  \n2. Aku memang sibuk, jadi terlambat.  \n3. Hari ini memang jam teruk, terima kasih.",
+      "candidates": [
+        "1. Maafkan aku, aku memang terlambat.  \n2. Aku memang sibuk, jadi terlambat.  \n3. Hari ini memang jam teruk, terima kasih.",
+        "1. Maafkan aku, aku sedang sibuk mempersiapkan sesuatu.  \n2. Aku memang sedikit tertunda, tetapi akan segera pulang.  \n3. Hari ini memang tidak menyenangkan, jadi aku lambat.",
+        "1. Maafkan aku, aku memang lambat hari ini.  \n2. Aku tak sempat mengemas, terlalu ramai pekerjaan.  \n3. Aku sedang tertangguh, mungkin esok saja."
+      ]
+    },
+    {
+      "idx": 90,
+      "lang": "ms",
+      "context": "Person A: adik mana\nPerson B: tido kot\nPerson A: pukul 3 petang tido?",
+      "reference": "Person B: dia balik lewat semalam",
+      "generated": "1. Mungkin dia tidur lewat, kalau pukul 3 petang masih tidur.  \n2. Tidur dulu, mungkin dia sedang istirahat.  \n3. Tidur juga bisa, mungkin dia malas bangun.",
+      "candidates": [
+        "1. Tido juga, malam ini mau tidur awal.  \n2. Tidur siang aja, malam nanti lagi.  \n3. Pukul 3 siang ya, biasa banget.",
+        "1. Mungkin dia tidur lewat, kalau pukul 3 petang masih tidur.  \n2. Tidur dulu, mungkin dia sedang istirahat.  \n3. Tidur juga bisa, mungkin dia malas bangun.",
+        "1. Tidur juga, sudah lama tidak tidur nyenyak.  \n2. Tidur siang saja, malam nanti akan bangun.  \n3. Tidur lelap, malam ini tidak bisa tidur larut."
+      ]
+    },
+    {
+      "idx": 91,
+      "lang": "ms",
+      "context": "Person A: mama masak apa hari ni\nPerson B: ayam masak kicap\nPerson A: yesss favorite aku",
+      "reference": "Person B: balik cepat sebelum sejuk",
+      "generated": "1. Best! Aku suka juga ayam masak kicap.  \n2. Hehe, terima kasih sudah menyukainya.  \n3. Aku biasa makan sejumput saja, tapi kamu boleh makan banyak!",
+      "candidates": [
+        "1. Best! Aku suka juga ayam masak kicap.  \n2. Hehe, terima kasih sudah menyukainya.  \n3. Aku biasa makan sejumput saja, tapi kamu boleh makan banyak!",
+        "1. Macam mananya? Aku nak try lagi.  \n2. Best la, aku suka juga.  \n3. Aku tunggu mama masak, ade kicap!",
+        "1. Macamana rasa ayam masak kicap?  \n2. Aku suka juga, ade banyak sedap.  \n3. Best lah, tunggu sekali lagi!"
+      ]
+    },
+    {
+      "idx": 92,
+      "lang": "ms",
+      "context": "Person A: boss panggil tadi\nPerson B: pasal apa\nPerson A: report semalam tu\nPerson B: ada masalah?\nPerson A: dia kata kena ubah sikit",
+      "reference": "Person B: ok takpa boleh handle",
+      "generated": "1. Ada apa lagi?  \n2. Kena ubah apa sahaja?  \n3. Boleh kira detailnya?",
+      "candidates": [
+        "1. Ada apa lagi?  \n2. Kena ubah apa sahaja?  \n3. Boleh kira detailnya?",
+        "1. Ada apa masalah dengan laporan itu?  \n2. Kena ubah apa saja?  \n3. Apa yang tak sesuai dengan laporan?",
+        "1. Maksudnya report tu perlu diperbaiki lagi?  \n2. Kena check semula content dia dulu.  \n3. Ada tak yang tak sesuai dengan syarat?"
+      ]
+    },
+    {
+      "idx": 93,
+      "lang": "ms",
+      "context": "Person A: kau ada meeting ke pukul 3?\nPerson B: ada. zoom\nPerson A: boss nak ko present?",
+      "reference": "Person B: ya. doakan aku",
+      "generated": "1. Ya, boss akan mengarahkan presentasi.  \n2. Mungkin dia punya tugas khusus hari ini.  \n3. Aku akan siapkan presentasi sebelum meeting.",
+      "candidates": [
+        "1. Ada, boss akan menunggu.  \n2. Presentasi diperlukan, siapkan bahan.  \n3. Pastikan presentasi lancar, ya.",
+        "1. Ada, nanti saya siapkan presentasi.  \n2. Ya, boss akan melihat presentasi saya.  \n3. Saya akan siapkan presentasi, terima kasih.",
+        "1. Ya, boss akan mengarahkan presentasi.  \n2. Mungkin dia punya tugas khusus hari ini.  \n3. Aku akan siapkan presentasi sebelum meeting."
+      ]
+    },
+    {
+      "idx": 94,
+      "lang": "ms",
+      "context": "Person A: claim untuk overtime dah submit?\nPerson B: belum lagi\nPerson A: esok tarikh tutup tau",
+      "reference": "Person B: alamak. malam ni aku buat",
+      "generated": "1. Terima kasih, sudah saya tahu.  \n2. Maaf, saya lupa. Boleh saya submit esok?  \n3. Saya akan segera submit, terima kasih.",
+      "candidates": [
+        "1. Terima kasih, sudah saya tahu.  \n2. Maaf, saya lupa. Boleh saya submit esok?  \n3. Saya akan segera submit, terima kasih.",
+        "1. Maaf, saya belum submit. Apa tarikh tutupnya?  \n2. Sudah, saya submit tadi. Terima kasih.  \n3. Tapi esok tarikh tutup, mungkin perlu cepat.",
+        "1. Maaf, terima kasih telah mengingatkan.  \n2. Kita segera prosesnya, terima kasih.  \n3. Jangan khawatir, kita akan selesaikan."
+      ]
+    },
+    {
+      "idx": 95,
+      "lang": "ms",
+      "context": "Person A: sayang dah makan?\nPerson B: belum lagi\nPerson A: kenapa belum makan?\nPerson B: tunggu awak la\nPerson A: ok i belikan sushi okay",
+      "reference": "Person B: best best",
+      "generated": "1. Baik, aku beli sushi untukmu.  \n2. Terima kasih, sudah peduli.  \n3. Aku tunggu sampai kau selesai makan.",
+      "candidates": [
+        "1. Baik, aku beli sushi untukmu.  \n2. Terima kasih, sudah peduli.  \n3. Aku tunggu sampai kau selesai makan.",
+        "1. Terima kasih, saya tunggu.  \n2. Sushi enak, terima kasih.  \n3. Saya tunggu, makan nanti.",
+        "1. Terima kasih, awak baik.  \n2. Sushi enak, awak kira baik.  \n3. Aku tunggu awak, terima kasih."
+      ]
+    },
+    {
+      "idx": 96,
+      "lang": "ms",
+      "context": "Person A: kenapa awak lama sangat reply\nPerson B: sorry tadi meeting\nPerson A: hmm",
+      "reference": "Person B: jangan marah la. nanti i tebus",
+      "generated": "1. Sory la, terlalu sibuk.  \n2. Tadi memang ada meeting.  \n3. Macam mana keadaan awak?",
+      "candidates": [
+        "1. Sory la, terlalu sibuk.  \n2. Tadi memang ada meeting.  \n3. Macam mana keadaan awak?",
+        "1. Saya mungkin terlalu sibuk, maaf ya.  \n2. Tadi memang ada urusan mendadak.  \n3. Saya akan lebih cepat merespons berikutnya.",
+        "1. Mungkin kamu sedang sibuk, saya mengerti.  \n2. Tadi memang ada urusan, terima kasih sudah sabar.  \n3. Saya sedang sibuk, mungkin kalau lain kali lebih baik."
+      ]
+    },
+    {
+      "idx": 97,
+      "lang": "ms",
+      "context": "Person A: hi nak tanya status order saya\nPerson B: boleh bagi nombor order?\nPerson A: MY28741\nPerson B: ok sekejap... order dah sampai warehouse, esok dihantar",
+      "reference": "Person A: terima kasih",
+      "generated": "1. Terima kasih, tunggu esok.  \n2. Saya tunggu pesanan esok.  \n3. Baik, terima kasih sudah maklum.",
+      "candidates": [
+        "1. Terima kasih, tunggu esok.  \n2. Baik, terima kasih sudah beri nombor.  \n3. Ok, terima kasih, tunggu lah esok.",
+        "1. Terima kasih, tunggu esok.  \n2. Saya tunggu pesanan esok.  \n3. Baik, terima kasih sudah maklum.",
+        "1. Terima kasih, tunggu esok.  \n2. Ok, terima kasih sudah beri nombor.  \n3. Baik, tunggu hantar esok."
+      ]
+    },
+    {
+      "idx": 98,
+      "lang": "ms",
+      "context": "Person A: grab driver tak sampai lagi\nPerson B: boleh bagi nombor booking\nPerson A: B5532\nPerson B: ya driver tersesat. dia akan call awak sekarang",
+      "reference": "Person A: ok",
+      "generated": "1. Terima kasih, saya tunggu panggilan driver.  \n2. Saya tunggu panggilan, mungkin dia sedang sibuk.  \n3. Baik, saya tunggu panggilan untuk konfirmasi.",
+      "candidates": [
+        "1. Terima kasih, saya tunggu panggilan driver.  \n2. Saya tunggu panggilan, mungkin dia sedang sibuk.  \n3. Baik, saya tunggu panggilan untuk konfirmasi.",
+        "1. Terima kasih, saya tunggu panggilan driver.  \n2. Baik, saya tunggu panggilan. Terima kasih.  \n3. Saya tunggu panggilan driver. Terima kasih.",
+        "1. Terima kasih, saya tunggu panggilan driver.  \n2. Baik, saya tunggu notifikasi dari driver.  \n3. Saya akan tetap di sini sampai dia hubungi."
+      ]
+    },
+    {
+      "idx": 99,
+      "lang": "ms",
+      "context": "Person A: salam doktor\nPerson B: waalaikumsalam, apa simptom?\nPerson A: demam dah 3 hari, batuk sekali\nPerson B: ada sesak nafas?\nPerson A: tak ada. cuma rasa lemah",
+      "reference": "Person B: ok bagi saya periksa dulu",
+      "generated": "1. Konsultasi lebih lanjut diperlukan untuk mengevaluasi kondisi Anda.  \n2. Perhatikan kebersihan lingkungan dan istirahat cukup untuk mempercepat pemulihan.  \n3. Jika gejala memburuk, segera ke dokter untuk pemeriksaan lebih lanjut.",
+      "candidates": [
+        "1. Konsultasi lebih lanjut diperlukan untuk mengevaluasi kondisi Anda.  \n2. Perhatikan kebersihan lingkungan dan istirahat cukup untuk mempercepat pemulihan.  \n3. Jika gejala memburuk, segera ke dokter untuk pemeriksaan lebih lanjut.",
+        "1. Ada demam dan batuk, tapi tidak sesak nafas. Perlu observasi lebih lanjut.  \n2. Demam 3 hari dengan batuk dan kelelahan. Jangan lupa minum banyak air.  \n3. Konsultasikan ke dokter untuk pemeriksaan lebih lanjut. Jangan mengabaikan gejala.",
+        "1. Jangan khawatir, demam dan batuk bisa diatasi dengan obat. Istirahat cukup.  \n2. Rasa lemah mungkin karena demam. Jangan lupa minum air putih.  \n3. Perlu diobservasi lagi. Jika memburuk, segera ke dokter."
+      ]
+    }
+  ]
+}

@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest'
-import { MODELS, modelIds } from '@/lib/llm/registry'
+import { MODELS, modelIds, SERVER_BASE_URL } from '@/lib/llm/registry'
 
 describe('model registry', () => {
   it('exposes base + finetuned ids', () => {
     expect(modelIds).toEqual(['base', 'finetuned'])
   })
-  it('base uses WebLLM prebuilt registry (no modelUrl)', () => {
-    expect(MODELS.base.modelUrl).toBeUndefined()
-    expect(MODELS.base.mlcId).toMatch(/Qwen3-1\.7B/)
+  it('base + ft map to distinct server model ids', () => {
+    expect(MODELS.base.serverModelId).toBe('qwen3-4b-base')
+    expect(MODELS.finetuned.serverModelId).toBe('qwen3-4b-quickreply')
+    expect(MODELS.base.serverModelId).not.toBe(MODELS.finetuned.serverModelId)
   })
-  it('finetuned has local /models/ URL + WASM lib path', () => {
-    expect(MODELS.finetuned.modelUrl).toMatch(/^\/models\//)
-    expect(MODELS.finetuned.modelLib).toMatch(/\.wasm$/)
+  it('defaults to local mlx server', () => {
+    expect(SERVER_BASE_URL).toMatch(/^https?:\/\//)
   })
 })

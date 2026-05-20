@@ -1,0 +1,222 @@
+"""
+FastAPI server for the quick-reply Qwen3-1.7B + LoRA adapter.
+
+Loads the fine-tuned model once at startup via mlx_lm, then serves
+OpenAI-compatible chat completion requests over HTTP. The Next.js frontend
+points its AI SDK provider at /v1/chat/completions on this server.
+
+Why server-side: in-browser quantization runtimes (WebLLM, transformers.js,
+MediaPipe Web) each have format walls that don't accept arbitrarily-trained
+LoRA adapters. mlx_lm runs natively on Apple Silicon, supports the adapter
+out of the box, and keeps Qwen3's <think>...</think> reasoning available.
+
+Endpoints:
+    GET  /                       - health
+    GET  /v1/models              - list available model ids
+    POST /v1/chat/completions    - OpenAI-compatible chat (stream or full)
+
+Run:
+    cd backend && .venv/bin/python -m uvicorn server:app --reload --port 8000
+"""
+
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from pathlib import Path
+from typing import Any, AsyncIterator, Literal
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from mlx_lm import generate, load, stream_generate
+from mlx_lm.sample_utils import make_sampler
+from pydantic import BaseModel, Field
+
+# ---------------------------------------------------------------------------
+# Config
+# ---------------------------------------------------------------------------
+
+ROOT = Path(__file__).resolve().parent
+BASE_MODEL = "Qwen/Qwen3-4B"
+ADAPTER_PATH = str(ROOT / "model" / "adapters")
+MAX_TOKENS_DEFAULT = 256
+
+# Stable IDs for the OpenAI-style /v1/models endpoint
+MODEL_ID_BASE = "qwen3-4b-base"
+MODEL_ID_FT = "qwen3-4b-quickreply"
+
+# ---------------------------------------------------------------------------
+# Model loading (lazy, so the FastAPI process can start before mlx finishes)
+# ---------------------------------------------------------------------------
+
+_models: dict[str, tuple[Any, Any]] = {}
+
+
+def _get_model(model_id: str):
+    if model_id in _models:
+        return _models[model_id]
+    print(f"[server] loading {model_id} ...")
+    if model_id == MODEL_ID_FT:
+        adapter = ADAPTER_PATH if Path(ADAPTER_PATH).exists() else None
+        if adapter is None:
+            raise RuntimeError(
+                f"FT adapter not found at {ADAPTER_PATH}. Train first via "
+                f"`python finetune/train.py`."
+            )
+        m, tok = load(BASE_MODEL, adapter_path=adapter)
+    elif model_id == MODEL_ID_BASE:
+        m, tok = load(BASE_MODEL)
+    else:
+        raise ValueError(f"unknown model id: {model_id}")
+    _models[model_id] = (m, tok)
+    print(f"[server] {model_id} ready")
+    return _models[model_id]
+
+
+# ---------------------------------------------------------------------------
+# OpenAI schema (subset we actually use)
+# ---------------------------------------------------------------------------
+
+
+class ChatMessage(BaseModel):
+    role: Literal["system", "user", "assistant"]
+    content: str
+
+
+class ChatCompletionRequest(BaseModel):
+    model: str
+    messages: list[ChatMessage]
+    max_tokens: int | None = MAX_TOKENS_DEFAULT
+    temperature: float | None = 0.7
+    top_p: float | None = 0.9
+    stream: bool | None = False
+
+
+def _build_prompt(tokenizer, messages: list[ChatMessage]) -> str:
+    """Apply Qwen3 chat template with thinking enabled — the model writes
+    <think>...</think> reasoning before the answer. lib/agent strips it."""
+    return tokenizer.apply_chat_template(
+        [m.model_dump() for m in messages],
+        tokenize=False,
+        add_generation_prompt=True,
+        enable_thinking=True,
+    )
+
+
+# ---------------------------------------------------------------------------
+# FastAPI app
+# ---------------------------------------------------------------------------
+
+app = FastAPI(title="QuickReply mlx-lm server")
+
+# Frontend is on http://localhost:3000 / 3001 (Next.js dev), allow both
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://localhost:3001"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/")
+def health():
+    loaded = list(_models.keys())
+    return {"ok": True, "loaded_models": loaded, "available": [MODEL_ID_BASE, MODEL_ID_FT]}
+
+
+@app.get("/v1/models")
+def list_models():
+    return {
+        "object": "list",
+        "data": [
+            {"id": MODEL_ID_BASE, "object": "model", "owned_by": "local-mlx"},
+            {"id": MODEL_ID_FT, "object": "model", "owned_by": "local-mlx"},
+        ],
+    }
+
+
+@app.post("/v1/chat/completions")
+async def chat(req: ChatCompletionRequest):
+    model, tokenizer = _get_model(req.model)
+    prompt = _build_prompt(tokenizer, req.messages)
+    sampler = make_sampler(temp=req.temperature or 0.0, top_p=req.top_p or 1.0)
+    max_tokens = req.max_tokens or MAX_TOKENS_DEFAULT
+
+    completion_id = f"chatcmpl-{uuid.uuid4().hex[:24]}"
+    created = int(time.time())
+
+    if not req.stream:
+        text = generate(
+            model, tokenizer, prompt=prompt, max_tokens=max_tokens, sampler=sampler
+        )
+        return {
+            "id": completion_id,
+            "object": "chat.completion",
+            "created": created,
+            "model": req.model,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": text.strip()},
+                    "finish_reason": "stop",
+                }
+            ],
+        }
+
+    async def event_stream() -> AsyncIterator[bytes]:
+        # Opening delta with role
+        yield _sse(
+            {
+                "id": completion_id,
+                "object": "chat.completion.chunk",
+                "created": created,
+                "model": req.model,
+                "choices": [
+                    {"index": 0, "delta": {"role": "assistant"}, "finish_reason": None}
+                ],
+            }
+        )
+        for response in stream_generate(
+            model,
+            tokenizer,
+            prompt=prompt,
+            max_tokens=max_tokens,
+            sampler=sampler,
+        ):
+            chunk_text = response.text
+            if not chunk_text:
+                continue
+            yield _sse(
+                {
+                    "id": completion_id,
+                    "object": "chat.completion.chunk",
+                    "created": created,
+                    "model": req.model,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "delta": {"content": chunk_text},
+                            "finish_reason": None,
+                        }
+                    ],
+                }
+            )
+        yield _sse(
+            {
+                "id": completion_id,
+                "object": "chat.completion.chunk",
+                "created": created,
+                "model": req.model,
+                "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+            }
+        )
+        yield b"data: [DONE]\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
+def _sse(obj: dict) -> bytes:
+    return f"data: {json.dumps(obj, ensure_ascii=False)}\n\n".encode("utf-8")

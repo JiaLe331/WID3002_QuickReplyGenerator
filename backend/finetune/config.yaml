@@ -1,5 +1,7 @@
-# LoRA Fine-Tuning Config for Qwen3-1.7B Quick Reply Generator
-model: Qwen/Qwen3-1.7B
+# LoRA Fine-Tuning Config for Qwen3-4B Quick Reply Generator
+# Frontend talks to a FastAPI server (backend/server.py) that loads this base + LoRA
+# via mlx_lm. Qwen3 supports <think>...</think> reasoning natively, kept for free.
+model: Qwen/Qwen3-4B
 train: true
 data: ./data
 adapter_path: ./model/adapters

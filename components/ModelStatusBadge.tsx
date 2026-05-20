@@ -17,13 +17,15 @@ export default function ModelStatusBadge() {
   }, [])
 
   const active = getActiveModel()
-  const status = active ? getStatus(active) : 'not-downloaded'
+  const status = active ? getStatus(active) : 'unknown'
   const color =
     status === 'ready'
       ? 'bg-green-100 text-green-700'
-      : status === 'downloading'
+      : status === 'loading'
         ? 'bg-amber-100 text-amber-700'
-        : 'bg-gray-100 text-gray-600'
+        : status === 'unreachable'
+          ? 'bg-red-100 text-red-700'
+          : 'bg-gray-100 text-gray-600'
 
   return (
     <Link

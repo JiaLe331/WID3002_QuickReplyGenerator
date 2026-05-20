@@ -11,6 +11,7 @@ Usage:
     python finetune/evaluate.py --no-adapter             # Evaluate base model
     python finetune/evaluate.py --samples 10             # Show 10 sample comparisons
     python finetune/evaluate.py --max-eval 100           # Limit to 100 test examples
+    python finetune/evaluate.py --data data/holdout_realistic.jsonl  # Custom dataset
 """
 
 import argparse
@@ -36,7 +37,7 @@ TEST_DATA_PATH = PROJECT_ROOT / "data" / "test.jsonl"
 RESULTS_PATH_BASE = Path(__file__).resolve().parent / "eval_results_base.json"
 RESULTS_PATH_FT = Path(__file__).resolve().parent / "eval_results_finetuned.json"
 
-MODEL_NAME = "Qwen/Qwen3-1.7B"
+MODEL_NAME = "Qwen/Qwen3-4B"
 ADAPTER_PATH = str(PROJECT_ROOT / "model" / "adapters")
 
 
@@ -70,13 +71,40 @@ def generate_reply(
     messages: list[dict],
     max_tokens: int = 150,
     temp: float = 0.7,
+    top_p: float = 0.9,
 ) -> str:
     prompt_messages = messages[:2]  # system + user only
     prompt = tokenizer.apply_chat_template(
         prompt_messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
     )
-    response = generate(model, tokenizer, prompt=prompt, max_tokens=max_tokens, sampler=make_sampler(temp=temp))
+    response = generate(
+        model, tokenizer, prompt=prompt, max_tokens=max_tokens,
+        sampler=make_sampler(temp=temp, top_p=top_p),
+    )
     return response.strip()
+
+
+def generate_replies_n(
+    model,
+    tokenizer,
+    messages: list[dict],
+    n: int = 3,
+    max_tokens: int = 150,
+    temps: tuple[float, ...] = (0.4, 0.6, 0.8),
+    top_p: float = 0.9,
+) -> list[str]:
+    """Generate N replies with varied sampling temps for diversity.
+
+    top_p=0.9 truncates low-probability tail tokens to suppress off-topic noise
+    at higher temps — important for a small 1.7B model with narrow training data.
+    """
+    out: list[str] = []
+    for i in range(n):
+        t = temps[i % len(temps)]
+        out.append(generate_reply(
+            model, tokenizer, messages, max_tokens=max_tokens, temp=t, top_p=top_p,
+        ))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -205,20 +233,44 @@ def main():
         action="store_true",
         help="Evaluate base model without LoRA adapter",
     )
+    parser.add_argument(
+        "--adapter",
+        type=str,
+        default=None,
+        help="Path to adapter dir (default: model/adapters). Use a clone with different scale to experiment.",
+    )
+    parser.add_argument(
+        "--data",
+        type=str,
+        default=None,
+        help="Path to eval JSONL (default: data/test.jsonl). Use data/holdout_realistic.jsonl for hand-crafted holdout.",
+    )
+    parser.add_argument(
+        "--n-replies",
+        type=int,
+        default=1,
+        help="Generate N replies per context (default: 1). When >1, BLEU/ROUGE use best-of-N vs gold.",
+    )
     args = parser.parse_args()
 
-    if not TEST_DATA_PATH.exists():
-        print(f"ERROR: Test data not found at {TEST_DATA_PATH}")
-        print("Run 'python finetune/prepare_data.py' first.")
+    data_path = Path(args.data).resolve() if args.data else TEST_DATA_PATH
+    if not data_path.is_absolute():
+        data_path = (PROJECT_ROOT / args.data).resolve()
+
+    if not data_path.exists():
+        print(f"ERROR: Eval data not found at {data_path}")
+        if data_path == TEST_DATA_PATH:
+            print("Run 'python finetune/prepare_data.py' first.")
         sys.exit(1)
 
-    if not args.no_adapter and not Path(ADAPTER_PATH).exists():
-        print(f"ERROR: Adapter not found at {ADAPTER_PATH}")
+    chosen_adapter = args.adapter or ADAPTER_PATH
+    if not args.no_adapter and not Path(chosen_adapter).exists():
+        print(f"ERROR: Adapter not found at {chosen_adapter}")
         print("Run 'python finetune/train.py' first, or pass --no-adapter for base model.")
         sys.exit(1)
 
-    adapter_path = None if args.no_adapter else ADAPTER_PATH
-    mode_label = "base model (no adapter)" if args.no_adapter else f"adapter: {ADAPTER_PATH}"
+    adapter_path = None if args.no_adapter else chosen_adapter
+    mode_label = "base model (no adapter)" if args.no_adapter else f"adapter: {chosen_adapter}"
     print(f"Loading model: {MODEL_NAME}")
     print(f"Mode: {mode_label}")
 
@@ -228,22 +280,36 @@ def main():
     model, tokenizer = load(**load_kwargs)
     print("Model loaded.\n")
 
-    examples = load_test_data(TEST_DATA_PATH, args.max_eval)
-    print(f"Loaded {len(examples)} test examples (max-eval={args.max_eval}).\n")
+    examples = load_test_data(data_path, args.max_eval)
+    print(f"Loaded {len(examples)} test examples from {data_path} (max-eval={args.max_eval}).\n")
 
     if not examples:
         print("No test examples found. Exiting.")
         sys.exit(1)
 
     predictions: list[str] = []
+    all_candidates: list[list[str]] = []  # raw N candidates per example
     references: list[str] = []
 
-    print("Generating replies...")
+    print(f"Generating replies (n={args.n_replies} per context)...")
     for ex in tqdm(examples, desc="Evaluating"):
         messages = ex["messages"]
         reference = messages[2]["content"]
-        generated = generate_reply(model, tokenizer, messages)
-        predictions.append(generated)
+        if args.n_replies > 1:
+            cands = generate_replies_n(model, tokenizer, messages, n=args.n_replies)
+            # Best-of-N: pick candidate with highest char overlap with reference
+            # (cheap proxy for ROUGE — proper rescoring uses scorer below)
+            scorer_tmp = rouge_scorer.RougeScorer(["rougeL"], use_stemmer=False)
+            best_c = max(
+                cands,
+                key=lambda c: scorer_tmp.score(reference, c)["rougeL"].fmeasure,
+            )
+            predictions.append(best_c)
+            all_candidates.append(cands)
+        else:
+            generated = generate_reply(model, tokenizer, messages)
+            predictions.append(generated)
+            all_candidates.append([generated])
         references.append(reference)
 
     # Overall metrics (treat all as EN for the combined score)
@@ -272,14 +338,34 @@ def main():
 
     print_samples(examples, predictions, args.samples)
 
+    per_example = [
+        {
+            "idx": i,
+            "lang": ex.get("lang", "en"),
+            "context": ex["messages"][1]["content"],
+            "reference": ex["messages"][2]["content"],
+            "generated": predictions[i],
+            "candidates": all_candidates[i],
+        }
+        for i, ex in enumerate(examples)
+    ]
+
     results = {
         "model": MODEL_NAME,
         "adapter": None if args.no_adapter else ADAPTER_PATH,
         "max_eval": args.max_eval,
         "overall": overall,
         "by_language": by_lang,
+        "examples": per_example,
     }
-    results_path = RESULTS_PATH_BASE if args.no_adapter else RESULTS_PATH_FT
+    dataset_tag = data_path.stem  # e.g. "test" or "holdout_realistic"
+    if args.no_adapter:
+        suffix = "base"
+    elif args.adapter:
+        suffix = f"finetuned_{Path(args.adapter).name}"
+    else:
+        suffix = "finetuned"
+    results_path = Path(__file__).resolve().parent / f"eval_results_{dataset_tag}_{suffix}.json"
     results_path.parent.mkdir(parents=True, exist_ok=True)
     with open(results_path, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2, ensure_ascii=False)

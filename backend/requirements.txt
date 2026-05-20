@@ -1,4 +1,4 @@
-# Training only — inference runs in the browser via WebLLM.
+# Training + serving — inference runs server-side via FastAPI + mlx-lm.
 mlx-lm[train]>=0.22.0
 datasets>=4.0.0
 sacrebleu>=2.4.0
@@ -6,6 +6,6 @@ rouge-score>=0.1.2
 evaluate>=0.4.0
 bert-score>=0.3.13
 tqdm>=4.66.0
-# MLC conversion (HF -> WebGPU WASM); nightly wheels only.
-# Install separately if needed:
-#   pip install --pre mlc-llm-nightly mlc-ai-nightly -f https://mlc.ai/wheels
+# Server
+fastapi>=0.115.0
+uvicorn>=0.30.0

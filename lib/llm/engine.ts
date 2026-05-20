@@ -1,89 +1,81 @@
 'use client'
 
-import {
-  WebWorkerMLCEngine,
-  type InitProgressReport,
-  type AppConfig,
-  prebuiltAppConfig,
-  deleteModelAllInfoInCache,
-  hasModelInCache,
-} from '@mlc-ai/web-llm'
-import { MODELS, modelIds, type ModelId } from './registry'
+import { MODELS, modelIds, SERVER_BASE_URL, type ModelId } from './registry'
 
-export type Status = 'not-downloaded' | 'downloading' | 'ready'
+export type Status = 'unknown' | 'unreachable' | 'ready' | 'loading'
 
-let engine: WebWorkerMLCEngine | null = null
+export interface InitProgress {
+  text: string
+  stage?: string
+}
+
 const statuses: Record<ModelId, Status> = {
-  base: 'not-downloaded',
-  finetuned: 'not-downloaded',
+  base: 'unknown',
+  finetuned: 'unknown',
 }
 let activeModel: ModelId | null = null
-const progressCallbacks = new Set<(p: InitProgressReport) => void>()
+const progressCallbacks = new Set<(p: InitProgress) => void>()
 
-function buildAppConfig(): AppConfig {
-  const cfg: AppConfig = JSON.parse(JSON.stringify(prebuiltAppConfig))
-  const ft = MODELS.finetuned
-  if (ft.modelUrl && !cfg.model_list.find((m) => m.model_id === ft.mlcId)) {
-    cfg.model_list.push({
-      model: ft.modelUrl,
-      model_id: ft.mlcId,
-      model_lib: ft.modelLib!,
-    })
-  }
-  return cfg
+function emit(p: InitProgress): void {
+  progressCallbacks.forEach((cb) => cb(p))
 }
 
-function ensureEngine(): WebWorkerMLCEngine {
-  if (engine) return engine
-  if (typeof window === 'undefined') {
-    throw new Error('WebLLM engine can only be initialized in the browser')
+/** Ping the mlx-lm FastAPI server. Updates statuses from /v1/models. */
+async function pingServer(): Promise<boolean> {
+  try {
+    const res = await fetch(`${SERVER_BASE_URL}/v1/models`, {
+      cache: 'no-store',
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const body = (await res.json()) as { data?: { id: string }[] }
+    const available = new Set((body.data || []).map((m) => m.id))
+    for (const id of modelIds) {
+      statuses[id] = available.has(MODELS[id].serverModelId) ? 'ready' : 'unreachable'
+    }
+    return true
+  } catch (err) {
+    console.warn('[engine] server unreachable', err)
+    for (const id of modelIds) statuses[id] = 'unreachable'
+    return false
   }
-  const worker = new Worker(new URL('./worker.ts', import.meta.url), {
-    type: 'module',
-  })
-  engine = new WebWorkerMLCEngine(worker, {
-    appConfig: buildAppConfig(),
-  })
-  engine.setInitProgressCallback((p: InitProgressReport) => {
-    progressCallbacks.forEach((cb) => cb(p))
-  })
-  return engine
 }
 
 export async function loadModel(
   id: ModelId,
-  onProgress?: (p: InitProgressReport) => void,
+  onProgress?: (p: InitProgress) => void,
 ): Promise<void> {
-  const e = ensureEngine()
   const cb = onProgress
   if (cb) progressCallbacks.add(cb)
-  statuses[id] = 'downloading'
+  emit({ text: `Pinging mlx server at ${SERVER_BASE_URL}…`, stage: 'ping' })
+  statuses[id] = 'loading'
   try {
-    await e.reload(MODELS[id].mlcId)
-    statuses[id] = 'ready'
+    const ok = await pingServer()
+    if (!ok) {
+      throw new Error(
+        `mlx server at ${SERVER_BASE_URL} unreachable. Start it: cd backend && ./serve.sh`,
+      )
+    }
+    if ((statuses[id] as Status) !== 'ready') {
+      throw new Error(`server reachable but ${MODELS[id].label} not loaded`)
+    }
     activeModel = id
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('chatnow.activeModel', id)
     }
-  } catch (err) {
-    statuses[id] = 'not-downloaded'
-    throw err
+    emit({ text: `${MODELS[id].label} ready`, stage: 'ready' })
   } finally {
     if (cb) progressCallbacks.delete(cb)
   }
 }
 
 export async function unloadModel(): Promise<void> {
-  if (!engine) return
-  await engine.unload()
-  if (activeModel) statuses[activeModel] = 'not-downloaded'
+  // No-op for the HTTP backend: the server keeps both models warm in RAM.
   activeModel = null
 }
 
-export async function deleteModel(id: ModelId): Promise<void> {
-  if (activeModel === id) await unloadModel()
-  await deleteModelAllInfoInCache(MODELS[id].mlcId)
-  statuses[id] = 'not-downloaded'
+export async function deleteModel(_id: ModelId): Promise<void> {
+  // Server-side load — the frontend can't evict.
+  activeModel = null
 }
 
 export function getStatus(id: ModelId): Status {
@@ -96,81 +88,37 @@ export function getActiveModel(): ModelId | null {
 
 export async function setActiveModel(
   id: ModelId,
-  onProgress?: (p: InitProgressReport) => void,
+  onProgress?: (p: InitProgress) => void,
 ): Promise<void> {
   await loadModel(id, onProgress)
 }
 
-/**
- * Refresh the per-model `statuses` map by asking WebLLM which models already
- * have weights in IndexedDB. Call from any page that wants accurate status
- * without forcing a load.
- */
 export async function refreshCachedStatuses(): Promise<Record<ModelId, Status>> {
-  for (const id of modelIds) {
-    try {
-      const cached = await hasModelInCache(MODELS[id].mlcId)
-      if (cached && statuses[id] === 'not-downloaded') {
-        statuses[id] = 'ready'
-      }
-    } catch {
-      /* model not registered yet — ignore */
-    }
-  }
+  await pingServer()
   return { ...statuses }
 }
 
-/**
- * On first call after page load, restore the last-active model from
- * localStorage IF its weights are still cached in the browser. Silent.
- * Idempotent — safe to call from every component mount.
- */
 let bootstrapping: Promise<void> | null = null
 export function bootstrapActiveModel(
-  onProgress?: (p: InitProgressReport) => void,
+  onProgress?: (p: InitProgress) => void,
 ): Promise<void> {
   if (activeModel) return Promise.resolve()
   if (bootstrapping) return bootstrapping
   if (typeof localStorage === 'undefined') return Promise.resolve()
 
   bootstrapping = (async () => {
-    await refreshCachedStatuses()
     const remembered = localStorage.getItem('chatnow.activeModel') as ModelId | null
-    // Prefer the remembered model if cached, else any cached model.
-    const candidate =
-      (remembered && statuses[remembered] === 'ready' && remembered) ||
-      modelIds.find((id) => statuses[id] === 'ready')
-    if (!candidate) {
-      console.log('[engine.bootstrap] no cached model — user must Download from /settings/models')
-      return
-    }
-    console.log('[engine.bootstrap] reloading cached model', candidate)
+    const candidate = remembered && modelIds.includes(remembered) ? remembered : 'finetuned'
     try {
       await loadModel(candidate, onProgress)
     } catch (err) {
-      console.error('[engine.bootstrap] reload failed', err)
+      console.error('[engine.bootstrap] failed', err)
     }
   })()
-  bootstrapping.catch(() => { /* swallow */ }).finally(() => {
-    bootstrapping = null
-  })
+  bootstrapping
+    .catch(() => {})
+    .finally(() => {
+      bootstrapping = null
+    })
   return bootstrapping
-}
-
-export async function openAIChat(
-  body: Record<string, unknown>,
-): Promise<unknown> {
-  const e = ensureEngine()
-  console.log('[engine.openAIChat] call', {
-    activeModel,
-    stream: body.stream,
-    msgCount: Array.isArray(body.messages) ? (body.messages as unknown[]).length : 0,
-    hasTools: Boolean(body.tools),
-  })
-  if (!activeModel) {
-    throw new Error('No active model. Load one in Settings → Models.')
-  }
-  return e.chat.completions.create(
-    body as unknown as Parameters<typeof e.chat.completions.create>[0],
-  )
 }
