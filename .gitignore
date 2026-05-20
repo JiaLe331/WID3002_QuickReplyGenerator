@@ -53,10 +53,22 @@ backend/data/processed/
 backend/data/train.jsonl
 backend/data/valid.jsonl
 backend/data/test.jsonl
-backend/model/adapters/*.safetensors
+backend/data/holdout_realistic.jsonl
+
+# Model weights — never commit. Distributed via Hugging Face Hub
+# (see backend/server.py FT_HF_MODEL). adapter_config.json stays
+# tracked so the layout is reproducible.
+backend/model/**/*.safetensors
+backend/model/**/*.safetensors.index.json
+backend/model/**/*.bin
+backend/model/**/*.gguf
 backend/model/fused/
+backend/model/fused-*/
+
+# Legacy in-browser model artifacts (no longer shipped this way)
 public/models/**/*.bin
 public/models/**/*.wasm
+public/models/**/*.safetensors
 public/models/**/ndarray-cache.json
 # playwright
 test-results/

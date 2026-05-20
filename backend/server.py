@@ -38,9 +38,15 @@ from pydantic import BaseModel, Field
 # Config
 # ---------------------------------------------------------------------------
 
+import os
+
 ROOT = Path(__file__).resolve().parent
 BASE_MODEL = "Qwen/Qwen3-4B"
 ADAPTER_PATH = str(ROOT / "model" / "adapters")
+# Fused fine-tuned model on HF Hub — loaded directly when present.
+# Falls back to BASE_MODEL + ADAPTER_PATH if the HF model is unreachable
+# (e.g. offline, or pre-upload). Override via env QUICKREPLY_HF_MODEL.
+FT_HF_MODEL = os.environ.get("QUICKREPLY_HF_MODEL", "ZYLIM/qwen3-4b-quickreply-lora")
 MAX_TOKENS_DEFAULT = 256
 
 # Stable IDs for the OpenAI-style /v1/models endpoint
@@ -54,18 +60,29 @@ MODEL_ID_FT = "qwen3-4b-quickreply"
 _models: dict[str, tuple[Any, Any]] = {}
 
 
+def _load_ft():
+    """Prefer the HF fused model. Fall back to local base+adapter if HF
+    is unreachable (offline, pre-upload) and an adapter exists locally."""
+    try:
+        print(f"[server] fetching fused FT from HF: {FT_HF_MODEL}")
+        return load(FT_HF_MODEL)
+    except Exception as e:
+        print(f"[server] HF load failed ({e!r}); falling back to local adapter")
+        if not Path(ADAPTER_PATH).exists():
+            raise RuntimeError(
+                f"HF model {FT_HF_MODEL} unreachable AND no local adapter at "
+                f"{ADAPTER_PATH}. Train via `python finetune/train.py` or "
+                f"check network."
+            ) from e
+        return load(BASE_MODEL, adapter_path=ADAPTER_PATH)
+
+
 def _get_model(model_id: str):
     if model_id in _models:
         return _models[model_id]
     print(f"[server] loading {model_id} ...")
     if model_id == MODEL_ID_FT:
-        adapter = ADAPTER_PATH if Path(ADAPTER_PATH).exists() else None
-        if adapter is None:
-            raise RuntimeError(
-                f"FT adapter not found at {ADAPTER_PATH}. Train first via "
-                f"`python finetune/train.py`."
-            )
-        m, tok = load(BASE_MODEL, adapter_path=adapter)
+        m, tok = _load_ft()
     elif model_id == MODEL_ID_BASE:
         m, tok = load(BASE_MODEL)
     else:
