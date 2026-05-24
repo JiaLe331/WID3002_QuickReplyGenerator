@@ -15,6 +15,9 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
           <Link href="/settings/calendar" className="px-2 py-1 rounded hover:bg-gray-50">
             Calendar
           </Link>
+          <Link href="/settings/eval" className="px-2 py-1 rounded hover:bg-gray-50">
+            Eval
+          </Link>
         </nav>
       </aside>
       <main className="flex-1 p-6 overflow-auto">{children}</main>
