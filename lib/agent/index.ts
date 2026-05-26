@@ -114,9 +114,9 @@ async function summarizeIfLong(messages: ChatTurn[]): Promise<ChatTurn[]> {
   }
 }
 
-function calendarSnippet(): string {
+async function calendarSnippet(): Promise<string> {
   const now = Date.now()
-  const window = listEvents(
+  const window = await listEvents(
     new Date(now).toISOString(),
     new Date(now + 7 * 86_400_000).toISOString(),
   )
@@ -209,7 +209,7 @@ async function runSuggest(input: {
   )
   console.log('[runAgent suggest] step', trace.at(-1))
 
-  const calendar = calendarSnippet()
+  const calendar = await calendarSnippet()
   trace.push(`lookup_calendar → ${calendar.split('\n').length} events`)
   console.log('[runAgent suggest] step', trace.at(-1))
 

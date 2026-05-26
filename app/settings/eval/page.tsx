@@ -473,7 +473,7 @@ export default function EvalPage() {
 
           {/* ── A/B Output Comparison (always shown) ─────────────────────────── */}
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Scale className="h-3.5 w-3.5 text-gray-400" />
                 <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
@@ -524,7 +524,7 @@ export default function EvalPage() {
                     className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden"
                   >
                     {/* Card header */}
-                    <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50 flex items-center gap-2">
+                    <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50 flex flex-wrap items-center gap-2">
                       <span className="text-xs font-mono text-gray-400">
                         #{String(cmpPage * PAGE_SIZE + idx + 1).padStart(2, '0')}
                       </span>
@@ -575,8 +575,8 @@ export default function EvalPage() {
                       </span>
                     </div>
 
-                    {/* Side-by-side suggestions */}
-                    <div className="grid grid-cols-2 divide-x divide-gray-100">
+                    {/* Side-by-side suggestions (stack on mobile) */}
+                    <div className="grid grid-cols-1 divide-y divide-gray-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                       <div className="p-4">
                         <div className="flex items-center gap-1.5 mb-2.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-gray-400 flex-shrink-0" />
@@ -621,7 +621,7 @@ export default function EvalPage() {
                     <ChevronLeft className="h-3.5 w-3.5" />
                     Prev
                   </button>
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap justify-center gap-1">
                     {Array.from({ length: totalPages }, (_, i) => (
                       <button
                         key={i}

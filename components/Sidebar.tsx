@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { SlidersHorizontal, CalendarDays, BarChart3, LogOut } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { User, Message, Conversation } from '@/lib/types'
 import OnlineIndicator from './OnlineIndicator'
@@ -45,7 +46,23 @@ function formatConversationTime(isoString: string): string {
 
 export default function Sidebar({ currentUser }: SidebarProps) {
   const pathname = usePathname()
+  const router = useRouter()
   const [conversations, setConversations] = useState<Conversation[]>([])
+  const [signingOut, setSigningOut] = useState(false)
+
+  async function handleSignOut() {
+    setSigningOut(true)
+    try {
+      await supabase
+        .from('users')
+        .update({ is_online: false, last_seen: new Date().toISOString() })
+        .eq('id', currentUser.id)
+    } catch (err) {
+      console.warn('[signout] could not mark offline', err)
+    }
+    sessionStorage.removeItem('chatnow_user')
+    router.push('/login')
+  }
 
   useEffect(() => {
     async function loadConversations() {
@@ -245,6 +262,40 @@ export default function Sidebar({ currentUser }: SidebarProps) {
             )
           })
         )}
+      </div>
+
+      {/* Footer — settings nav + sign out */}
+      <div className="flex items-center gap-1 border-t border-gray-100 p-2">
+        {[
+          { href: '/settings/models', icon: SlidersHorizontal, label: 'Models' },
+          { href: '/settings/calendar', icon: CalendarDays, label: 'Calendar' },
+          { href: '/settings/eval', icon: BarChart3, label: 'Eval' },
+        ].map(({ href, icon: Icon, label }) => {
+          const active = pathname.startsWith(href)
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors ${
+                active
+                  ? 'bg-blue-50 text-primary'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </Link>
+          )
+        })}
+        <button
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="flex flex-1 flex-col items-center gap-0.5 rounded-lg px-2 py-1.5 text-[11px] font-medium text-gray-600 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+          title="Sign out"
+        >
+          <LogOut className="h-4 w-4" />
+          {signingOut ? '…' : 'Sign out'}
+        </button>
       </div>
     </div>
   )

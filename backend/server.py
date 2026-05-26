@@ -128,10 +128,14 @@ def _build_prompt(tokenizer, messages: list[ChatMessage]) -> str:
 
 app = FastAPI(title="QuickReply mlx-lm server")
 
-# Frontend is on http://localhost:3000 / 3001 (Next.js dev), allow both
+# Allow any origin. In normal use the Next.js server proxies /llm/* to this
+# server (same-origin → no CORS at all). But when the browser hits this server
+# directly — local dev on any port, a LAN IP, or an ngrok tunnel — a wildcard
+# keeps it working. Safe here: no cookies/credentials are used (allow_credentials
+# stays False, which is required for the "*" wildcard to be valid).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001"],
+    allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

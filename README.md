@@ -6,6 +6,8 @@ WID3002 Natural Language Processing, Semester 2 2025/2026, University of Malaya.
 
 A messaging PWA that surfaces context-aware quick reply suggestions powered by a fine-tuned **Qwen3-4B** model. Inference runs locally on the developer's Apple Silicon Mac via `mlx-lm` behind a small FastAPI server.
 
+**Live demo:** https://subumbellate-pamila-sterilisable.ngrok-free.dev/ (only up while the host machine runs the servers + ngrok tunnel — see [RUN.md](RUN.md))
+
 ---
 
 ## What Has Been Built
@@ -15,6 +17,9 @@ A messaging PWA that surfaces context-aware quick reply suggestions powered by a
 - **Supabase** (PostgreSQL + Realtime) for message persistence and live updates
 - **4 preset users** with fixed UUIDs (Shi Han, Hao Wen, Zi Yang, Jia Le) — pick a name to log in
 - Real-time messaging w/ WhatsApp-style tick receipts and online presence
+- Seed conversations span **English, Malay, and Chinese** (Jia Le ↔ Shi Han) to exercise the agent's language mirroring
+- **Responsive / mobile-first** layout throughout — usable like a mobile app on a phone
+- Sidebar footer with quick nav (Models · Calendar · Eval) and a **Sign out** button
 - PWA manifest (`public/manifest.json`)
 
 ### AI — local server
@@ -24,7 +29,8 @@ A messaging PWA that surfaces context-aware quick reply suggestions powered by a
 - Agent (`lib/agent/index.ts`) produces 3 distinct replies per request: mirrors the user's writing style, picks 3 different conversational moves, dedupes, and matches the replier's language.
 - A Regenerate button lets the user re-sample on demand.
 - **Settings → Models** shows server reachability and which model is loaded.
-- **Settings → Calendar** seeds and edits a fake calendar the agent reads.
+- **Settings → Calendar** — a shared month-grid calendar (Supabase-backed, visible to all users) the agent reads when drafting replies.
+- The browser reaches the model server through a same-origin proxy: Next.js rewrites `/llm/*` to the FastAPI server, so there's **no CORS** and the app is **ngrok-ready behind a single tunnel** (see RUN.md).
 
 ### Training (Python, offline)
 - **`backend/finetune/`** — MLX LoRA pipeline over DailyDialog, PersonaChat, Bitext customer support, mesolitica Malaysian-SFT (Malay).
@@ -39,12 +45,17 @@ A messaging PWA that surfaces context-aware quick reply suggestions powered by a
 | `app/login/page.tsx` | User picker / login screen |
 | `app/chat/[userId]/page.tsx` | Chat view |
 | `app/settings/models/page.tsx` | Server status + model badges |
-| `app/settings/calendar/page.tsx` | Fake calendar CRUD |
+| `app/settings/calendar/page.tsx` | Shared month-grid calendar CRUD |
+| `app/settings/eval/page.tsx` | Model evaluation dashboard + A/B comparison |
+| `components/Sidebar.tsx` | Conversation list + footer nav / sign out |
+| `next.config.mjs` | `/llm/*` → FastAPI proxy (no CORS, ngrok-ready) |
 | `backend/server.py` | FastAPI + mlx-lm server |
 | `backend/serve.sh` | Server launch script |
 | `lib/llm/{registry,engine,aisdk-provider}.ts` | HTTP client + AI SDK provider |
 | `lib/agent/index.ts` | Reply-suggestion agent |
-| `lib/calendar/store.ts` | localStorage event store |
+| `lib/calendar/store.ts` | Supabase shared event store |
+| `docs/calendar-events.sql` | Calendar table + seed events |
+| `docs/chinese-conversation.sql` | Chinese seed conversation (Jia Le ↔ Shi Han) |
 | `backend/finetune/*.py` | MLX LoRA training + eval |
 
 ---
@@ -71,7 +82,10 @@ npm install
 cp .env.local.example .env.local         # fill SUPABASE_URL + ANON_KEY
 npm run dev                              # http://localhost:3000
 ```
-Optional: set `NEXT_PUBLIC_LLM_SERVER` if the server is not on `http://localhost:8000`.
+The browser reaches the model server via the `/llm` proxy (configured in
+`next.config.mjs`), so no extra config is needed when the FastAPI server is on
+`127.0.0.1:8000`. If it runs elsewhere, set `LLM_SERVER` (server-side proxy
+target) or `NEXT_PUBLIC_LLM_SERVER` (browser hits it directly).
 
 ### 3. Train your own LoRA (optional)
 ```bash
@@ -86,10 +100,24 @@ python backend/finetune/evaluate.py --data backend/data/holdout_realistic.jsonl 
 ### 4. Supabase schema
 Run the SQL from `docs/supabase-schema.sql` in the Supabase SQL editor.
 
+For the shared calendar (events visible to all users + sample data), also run
+`docs/calendar-events.sql`. To load the Chinese seed conversation between
+Jia Le and Shi Han, run `docs/chinese-conversation.sql`.
+
+### 5. Share publicly with ngrok (demo / presentation)
+Only one tunnel is needed — point it at the Next.js port; the `/llm` proxy
+handles the model server. After `ngrok config add-authtoken <token>` once:
+```bash
+ngrok http 3000 --domain=subumbellate-pamila-sterilisable.ngrok-free.dev --log=stdout
+```
+Then open https://subumbellate-pamila-sterilisable.ngrok-free.dev/ . See RUN.md
+for the full run order.
+
 ---
 
 ## Architecture
-- Inference runs on the developer's machine via `mlx-lm`. The frontend talks HTTP to `127.0.0.1:8000`. No third-party LLM API.
+- Inference runs on the developer's machine via `mlx-lm`. No third-party LLM API.
+- The browser never calls `:8000` directly — it hits `/llm/*` on the Next.js origin, which proxies to the FastAPI server (`browser → Next.js → 127.0.0.1:8000`). One origin means no CORS and a single ngrok tunnel suffices.
 - Real chat traffic still uses Supabase Realtime so the two parties can sync.
 - The agent always orchestrates with the base model. The fine-tuned LoRA produces the final reply text only — it is trained for reply style, not tool calling.
 

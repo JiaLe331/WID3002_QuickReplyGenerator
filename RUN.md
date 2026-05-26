@@ -28,9 +28,47 @@ npm run dev
 
 The settings page (`/settings/models`) shows server status and lets you switch between base and fine-tuned. The agent (lib/agent) uses whichever is active.
 
+## How the browser reaches the model server
+
+The browser never calls `:8000` directly. The Next.js server proxies any
+request under `/llm/*` to the FastAPI server (`next.config.mjs` → `rewrites`),
+so the page and the model API share one origin. No CORS, and only the Next
+port has to be exposed publicly.
+
+```
+browser ──/llm/v1/...──▶ Next.js (:3000) ──proxy──▶ FastAPI (127.0.0.1:8000)
+```
+
+## Sharing publicly with ngrok (for a demo / presentation)
+
+Only **one** tunnel is needed — point it at the Next.js port. The model server
+stays bound to localhost and is reached through the proxy above.
+
+```bash
+# Terminal 1: model server (as above)
+cd backend && ./serve.sh
+
+# Terminal 2: frontend — a production build is steadier over a tunnel than dev
+npm run build && npm run start          # serves on :3000
+
+# Terminal 3: expose the Next port
+ngrok http 3000
+```
+
+Open the `https://<id>.ngrok-free.app` URL ngrok prints. On the free tier you
+click **"Visit Site"** once on ngrok's warning page, then everything (chat,
+suggestions, calendar) works — model calls ride through `/llm` on the same
+origin, so there's no CORS and no second tunnel.
+
+If the FastAPI server runs on a different host/port, tell Next where to proxy:
+```bash
+LLM_SERVER=http://192.168.1.50:8000 npm run start
+```
+
 ## Environment override
 
-To point the frontend at a different server (e.g. a tunneled remote):
+To make the browser bypass the proxy and hit a model server directly
+(e.g. a separately tunneled remote):
 ```bash
 NEXT_PUBLIC_LLM_SERVER=https://your-host npm run dev
 ```
