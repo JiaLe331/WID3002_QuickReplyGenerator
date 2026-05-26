@@ -59,3 +59,32 @@ export async function clearEntries(): Promise<void> {
     .not('id', 'is', null)
   if (error) throw error
 }
+
+export interface ModelComparison {
+  id: string
+  created_at: string
+  input_context: string
+  conversation_history: { speaker: string; text: string }[]
+  reply_as: string
+  base_suggestions: string[]
+  finetuned_suggestions: string[]
+  language: string | null
+  topic: string | null
+}
+
+export async function getComparisons(): Promise<ModelComparison[]> {
+  const { data, error } = await supabase
+    .from('model_comparisons')
+    .select('*')
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return data ?? []
+}
+
+export async function clearComparisons(): Promise<void> {
+  const { error } = await supabase
+    .from('model_comparisons')
+    .delete()
+    .not('id', 'is', null)
+  if (error) throw error
+}
