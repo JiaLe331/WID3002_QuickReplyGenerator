@@ -30,12 +30,16 @@ function readEnv() {
 
 const env = readEnv()
 const url = env.NEXT_PUBLIC_SUPABASE_URL
-const key = env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+// Prefer the service-role key — the anon role has no write grant on
+// calendar_events. Service role bypasses RLS and table grants.
+const key = env.SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 if (!url || !key) {
-  console.error('Missing NEXT_PUBLIC_SUPABASE_URL / ANON_KEY in .env')
+  console.error('Missing NEXT_PUBLIC_SUPABASE_URL / key in .env')
   process.exit(1)
 }
-const supabase = createClient(url, key)
+const supabase = createClient(url, key, {
+  auth: { persistSession: false, autoRefreshToken: false },
+})
 
 // --- helpers --------------------------------------------------------------
 const OWNERS = ['Jia Le', 'Zi Yang', 'Shi Han', 'Hao Wen']

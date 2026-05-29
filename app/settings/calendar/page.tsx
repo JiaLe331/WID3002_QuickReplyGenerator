@@ -70,7 +70,7 @@ function toLocalInput(d: Date): string {
 }
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], {
+  return new Date(iso).toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
   })
@@ -216,7 +216,7 @@ export default function CalendarPage() {
         <div className="rounded-2xl border border-gray-200 bg-white p-2 shadow-sm sm:p-4">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-xl font-semibold tracking-tight">
-              {viewMonth.toLocaleDateString(undefined, {
+              {viewMonth.toLocaleDateString('en-GB', {
                 month: 'long',
                 year: 'numeric',
               })}
@@ -344,7 +344,7 @@ export default function CalendarPage() {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-semibold tracking-tight">
-                  {selected.toLocaleDateString(undefined, {
+                  {selected.toLocaleDateString('en-GB', {
                     weekday: 'long',
                     month: 'long',
                     day: 'numeric',

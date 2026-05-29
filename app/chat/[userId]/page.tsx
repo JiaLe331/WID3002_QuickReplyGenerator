@@ -31,7 +31,7 @@ function formatDateLabel(dateString: string): string {
   const yesterday = new Date(now)
   yesterday.setDate(yesterday.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
-  return date.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 function groupMessagesByDate(messages: Message[]): Map<string, Message[]> {
@@ -245,7 +245,7 @@ export default function ChatPage({ params }: ChatPageProps) {
           <p className="text-xs text-gray-400">
             {contact.is_online
               ? 'Online'
-              : `Last seen ${new Date(contact.last_seen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}`}
+              : `Last seen ${new Date(contact.last_seen).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`}
           </p>
         </div>
 

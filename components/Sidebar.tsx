@@ -37,11 +37,11 @@ function formatConversationTime(isoString: string): string {
   const date = new Date(isoString)
   const now = new Date()
   if (date.toDateString() === now.toDateString()) {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+    return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
   }
   const diffDays = Math.floor((now.getTime() - date.getTime()) / 86400000)
-  if (diffDays < 7) return date.toLocaleDateString([], { weekday: 'short' })
-  return date.toLocaleDateString([], { day: '2-digit', month: '2-digit' })
+  if (diffDays < 7) return date.toLocaleDateString('en-GB', { weekday: 'short' })
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })
 }
 
 export default function Sidebar({ currentUser }: SidebarProps) {
