@@ -1,7 +1,7 @@
 // Where the mlx-lm FastAPI server lives. The Next.js server proxies
 // /llm/* to it, so the browser only ever talks to the Next origin —
 // no CORS, and a single ngrok tunnel (on the Next port) is enough.
-const LLM_SERVER = process.env.LLM_SERVER || 'http://127.0.0.1:8000'
+const LLM_SERVER = process.env.LLM_SERVER || 'http://localhost:8000'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

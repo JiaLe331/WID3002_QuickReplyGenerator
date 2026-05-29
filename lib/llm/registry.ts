@@ -39,7 +39,7 @@ function resolveServerBaseUrl(): string {
   // Browser: use current origin so it follows whatever host (localhost/ngrok).
   if (typeof window !== 'undefined') return `${window.location.origin}/llm`
   // Server-side fallback (no browser LLM calls happen here today).
-  return 'http://127.0.0.1:8000'
+  return 'http://localhost:8000'
 }
 
 export const SERVER_BASE_URL = resolveServerBaseUrl()
