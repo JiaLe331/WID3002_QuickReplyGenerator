@@ -12,6 +12,7 @@ export function useAgentSuggestions(messages: ChatTurn[], replyAs: string) {
   const [regenTick, setRegenTick] = useState(0)
   const reqIdRef = useRef(0)
   const lastKeyRef = useRef('')
+  const abortRef = useRef<AbortController | null>(null)
 
   const key = JSON.stringify(messages.slice(-3))
 
@@ -49,13 +50,19 @@ export function useAgentSuggestions(messages: ChatTurn[], replyAs: string) {
     }
     lastKeyRef.current = key
 
+    // Cancel any in-flight request before firing a new one — stops the mlx
+    // server from queuing generations nobody is waiting for.
+    abortRef.current?.abort()
+    const ac = new AbortController()
+    abortRef.current = ac
+
     const myId = ++reqIdRef.current
     setLoading(true)
     setError(null)
 
     const t0 = performance.now()
     console.log('[useAgentSuggestions] runAgent start', { reqId: myId })
-    runAgent({ purpose: 'suggest', messages, replyAs })
+    runAgent({ purpose: 'suggest', messages, replyAs, signal: ac.signal })
       .then((o) => {
         const ms = Math.round(performance.now() - t0)
         if (myId !== reqIdRef.current) return
@@ -63,6 +70,7 @@ export function useAgentSuggestions(messages: ChatTurn[], replyAs: string) {
         if (o.kind === 'suggest') setSuggestions(o.replies)
       })
       .catch((e) => {
+        if (ac.signal.aborted) return // expected on navigate/regen — ignore
         if (myId !== reqIdRef.current) return
         console.error('[useAgentSuggestions] runAgent threw', e)
         setError(e?.message ?? String(e))
@@ -70,6 +78,9 @@ export function useAgentSuggestions(messages: ChatTurn[], replyAs: string) {
       .finally(() => {
         if (myId === reqIdRef.current) setLoading(false)
       })
+
+    // Abort on unmount or before the effect re-runs.
+    return () => ac.abort()
   }, [key, replyAs, messages, modelTick, regenTick])
 
   const regenerate = useCallback(() => {

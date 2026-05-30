@@ -5,7 +5,12 @@ import { listEvents } from '@/lib/calendar/store'
 
 export type ChatTurn = { speaker: string; text: string }
 
-export type AgentInput = { purpose: 'suggest'; messages: ChatTurn[]; replyAs: string }
+export type AgentInput = {
+  purpose: 'suggest'
+  messages: ChatTurn[]
+  replyAs: string
+  signal?: AbortSignal
+}
 
 export type AgentOutput = { kind: 'suggest'; replies: string[]; trace: string[] }
 
@@ -92,7 +97,7 @@ function fallbackReplies(): string[] {
 // suggest pipeline
 // ---------------------------------------------------------------------------
 
-async function summarizeIfLong(messages: ChatTurn[]): Promise<ChatTurn[]> {
+async function summarizeIfLong(messages: ChatTurn[], signal?: AbortSignal): Promise<ChatTurn[]> {
   if (messages.length <= 10) return messages
   console.log('[runAgent] history > 10 turns — pre-summarizing older context')
   const older = messages.slice(0, messages.length - 4)
@@ -103,6 +108,7 @@ async function summarizeIfLong(messages: ChatTurn[]): Promise<ChatTurn[]> {
       model: mlxModel('base'),
       prompt: `Summarize this chat in one short sentence:\n${transcript}\n\nSummary:`,
       maxOutputTokens: 1024,
+      abortSignal: signal,
     })
     return [
       { speaker: 'system', text: `Earlier conversation summary: ${stripThinking(text).trim()}` },
@@ -199,9 +205,10 @@ function styleProfile(history: ChatTurn[], replyAs: string): Profile {
 async function runSuggest(input: {
   messages: ChatTurn[]
   replyAs: string
+  signal?: AbortSignal
 }): Promise<{ replies: string[]; trace: string[] }> {
   const trace: string[] = []
-  const history = await summarizeIfLong(input.messages)
+  const history = await summarizeIfLong(input.messages, input.signal)
   trace.push(
     input.messages.length > 10
       ? `history → ${input.messages.length} turns total; older summarized + last 4 kept verbatim`
@@ -272,6 +279,7 @@ async function runSuggest(input: {
     // Thinking mode burns tokens before the JSON. 3072 leaves room
     // even when the model reasons in full sentences.
     maxOutputTokens: 3072,
+    abortSignal: input.signal,
   })
   trace.push(`generate_replies → ${text.length} chars`)
   console.log('[runAgent suggest] raw output', text)
@@ -286,7 +294,11 @@ async function runSuggest(input: {
 
 export async function runAgent(input: AgentInput): Promise<AgentOutput> {
   console.log('[runAgent] start', { purpose: input.purpose, msgs: input.messages.length })
-  const out = await runSuggest({ messages: input.messages, replyAs: input.replyAs })
+  const out = await runSuggest({
+    messages: input.messages,
+    replyAs: input.replyAs,
+    signal: input.signal,
+  })
   console.log('[runAgent] suggest done', out)
   return { kind: 'suggest', ...out }
 }
