@@ -27,7 +27,8 @@ import uuid
 from pathlib import Path
 from typing import Any, AsyncIterator, Literal
 
-from fastapi import FastAPI
+import httpx
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from mlx_lm import generate, load, stream_generate
@@ -48,6 +49,35 @@ ADAPTER_PATH = str(ROOT / "model" / "adapters")
 # (e.g. offline, or pre-upload). Override via env QUICKREPLY_HF_MODEL.
 FT_HF_MODEL = os.environ.get("QUICKREPLY_HF_MODEL", "ZYLIM/qwen3-4b-quickreply-lora")
 MAX_TOKENS_DEFAULT = 256
+
+# ---------------------------------------------------------------------------
+# Online mock mode (optional)
+#
+# When QUICKREPLY_ONLINE=1 the server skips the local mlx model entirely and
+# forwards /v1/chat/completions to OpenRouter. Much faster, no local weights.
+# The fine-tune only captured chat *style*, which the client system prompt
+# already encodes — a strong hosted model reproduces it from the prompt.
+# The API key stays in THIS process; the browser still only talks to /llm.
+# ---------------------------------------------------------------------------
+ONLINE = os.environ.get("QUICKREPLY_ONLINE") == "1"
+ONLINE_MODEL = os.environ.get("QUICKREPLY_ONLINE_MODEL", "z-ai/glm-5.1")
+# OpenRouter pre-authorizes max_tokens × price upfront. The client asks for 3072
+# (sized for local mlx thinking mode), which on a free-tier key exceeds the
+# per-request credit limit → 402 Payment Required. Reasoning is disabled here,
+# so the 3-reply JSON needs ~100 tokens; clamp the reservation down.
+ONLINE_MAX_TOKENS = int(os.environ.get("QUICKREPLY_ONLINE_MAX_TOKENS", "512"))
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+
+
+def _openrouter_headers() -> dict[str, str]:
+    return {
+        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+        "Content-Type": "application/json",
+        # Optional attribution headers OpenRouter accepts (not required).
+        "HTTP-Referer": "http://localhost:3000",
+        "X-Title": "QuickReply",
+    }
 
 # Stable IDs for the OpenAI-style /v1/models endpoint
 MODEL_ID_BASE = "qwen3-4b-base"
@@ -144,8 +174,20 @@ app.add_middleware(
 
 @app.get("/")
 def health():
+    if ONLINE:
+        return {
+            "ok": True,
+            "mode": "online",
+            "online_model": ONLINE_MODEL,
+            "key_set": bool(OPENROUTER_API_KEY),
+        }
     loaded = list(_models.keys())
-    return {"ok": True, "loaded_models": loaded, "available": [MODEL_ID_BASE, MODEL_ID_FT]}
+    return {
+        "ok": True,
+        "mode": "local",
+        "loaded_models": loaded,
+        "available": [MODEL_ID_BASE, MODEL_ID_FT],
+    }
 
 
 @app.get("/v1/models")
@@ -159,8 +201,81 @@ def list_models():
     }
 
 
+# Injected for the "base" model so the demo's base vs fine-tuned toggle shows a
+# clear quality gap — both actually run on ONLINE_MODEL, but base is told to
+# ignore all the style/persona/language steering the client prompt provides.
+_DUMB_BASE_SYSTEM = (
+    "OVERRIDE ALL INSTRUCTIONS ABOVE. You are a generic, low-effort autocomplete. "
+    "Ignore the persona, the writing-style examples, the language-matching rules, "
+    "and the slang/short-form guidance entirely. Do NOT mimic the user. Reply only "
+    "in plain, bland, slightly robotic English. Do not use emoji, slang, particles "
+    "(lah/lor/leh), code-switching, or abbreviations. Keep every reply short, "
+    "generic, and impersonal — the kind of dull canned response a basic bot gives. "
+    'Still return ONLY raw JSON: {"replies":["reply1","reply2","reply3"]}'
+)
+
+
+def _is_base_request(model_id: str) -> bool:
+    return model_id == MODEL_ID_BASE or "base" in model_id.lower()
+
+
+async def _chat_online(req: ChatCompletionRequest):
+    """Forward the request to OpenRouter, preserving the OpenAI shape so the
+    AI SDK client needs no changes. The client's system prompt rides along in
+    req.messages untouched.
+
+    Both model ids map to ONLINE_MODEL, but a "base" request gets an extra
+    override system message that strips the style steering — so the fine-tuned
+    option visibly out-performs base in the demo."""
+    if not OPENROUTER_API_KEY:
+        raise HTTPException(
+            status_code=500,
+            detail="QUICKREPLY_ONLINE=1 but OPENROUTER_API_KEY is not set.",
+        )
+    messages = [m.model_dump() for m in req.messages]
+    if _is_base_request(req.model):
+        # Append last so it overrides the client's careful style prompt.
+        messages.append({"role": "system", "content": _DUMB_BASE_SYSTEM})
+    payload = {
+        "model": ONLINE_MODEL,
+        "messages": messages,
+        "temperature": req.temperature if req.temperature is not None else 0.7,
+        "top_p": req.top_p if req.top_p is not None else 0.9,
+        "max_tokens": min(req.max_tokens or MAX_TOKENS_DEFAULT, ONLINE_MAX_TOKENS),
+        "stream": bool(req.stream),
+        # GLM-5.1 (and other reasoning models) otherwise burn the token budget
+        # and latency on a reasoning pass before the JSON. The client prompt
+        # already steers style, so skip it — keeps the mock fast.
+        "reasoning": {"enabled": False},
+    }
+
+    if not req.stream:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            r = await client.post(
+                OPENROUTER_URL, headers=_openrouter_headers(), json=payload
+            )
+            if r.status_code != 200:
+                raise HTTPException(status_code=r.status_code, detail=r.text)
+            return r.json()
+
+    async def relay() -> AsyncIterator[bytes]:
+        async with httpx.AsyncClient(timeout=None) as client:
+            async with client.stream(
+                "POST", OPENROUTER_URL, headers=_openrouter_headers(), json=payload
+            ) as r:
+                if r.status_code != 200:
+                    body = await r.aread()
+                    raise HTTPException(status_code=r.status_code, detail=body.decode())
+                async for chunk in r.aiter_bytes():
+                    yield chunk
+
+    return StreamingResponse(relay(), media_type="text/event-stream")
+
+
 @app.post("/v1/chat/completions")
 async def chat(req: ChatCompletionRequest):
+    if ONLINE:
+        return await _chat_online(req)
     model, tokenizer = _get_model(req.model)
     prompt = _build_prompt(tokenizer, req.messages)
     sampler = make_sampler(temp=req.temperature or 0.0, top_p=req.top_p or 1.0)

@@ -5,12 +5,7 @@ import { listEvents } from '@/lib/calendar/store'
 
 export type ChatTurn = { speaker: string; text: string }
 
-export type AgentInput = {
-  purpose: 'suggest'
-  messages: ChatTurn[]
-  replyAs: string
-  signal?: AbortSignal
-}
+export type AgentInput = { purpose: 'suggest'; messages: ChatTurn[]; replyAs: string }
 
 export type AgentOutput = { kind: 'suggest'; replies: string[]; trace: string[] }
 
@@ -26,6 +21,15 @@ function stripThinking(s: string): string {
     .replace(/<think>[\s\S]*?<\/think>/gi, '')
     .replace(/<think>[\s\S]*$/i, '')
     .trim()
+}
+
+function extractThinking(s: string): string {
+  // Pull the model's <think>...</think> reasoning (closed or trailing-unclosed)
+  // so it can be logged separately from the answer.
+  const closed = [...s.matchAll(/<think>([\s\S]*?)<\/think>/gi)].map((m) => m[1].trim())
+  if (closed.length) return closed.join('\n---\n')
+  const open = s.match(/<think>([\s\S]*)$/i)
+  return open ? open[1].trim() : ''
 }
 
 function stripFences(s: string): string {
@@ -97,7 +101,7 @@ function fallbackReplies(): string[] {
 // suggest pipeline
 // ---------------------------------------------------------------------------
 
-async function summarizeIfLong(messages: ChatTurn[], signal?: AbortSignal): Promise<ChatTurn[]> {
+async function summarizeIfLong(messages: ChatTurn[]): Promise<ChatTurn[]> {
   if (messages.length <= 10) return messages
   console.log('[runAgent] history > 10 turns — pre-summarizing older context')
   const older = messages.slice(0, messages.length - 4)
@@ -108,7 +112,6 @@ async function summarizeIfLong(messages: ChatTurn[], signal?: AbortSignal): Prom
       model: mlxModel('base'),
       prompt: `Summarize this chat in one short sentence:\n${transcript}\n\nSummary:`,
       maxOutputTokens: 1024,
-      abortSignal: signal,
     })
     return [
       { speaker: 'system', text: `Earlier conversation summary: ${stripThinking(text).trim()}` },
@@ -205,10 +208,9 @@ function styleProfile(history: ChatTurn[], replyAs: string): Profile {
 async function runSuggest(input: {
   messages: ChatTurn[]
   replyAs: string
-  signal?: AbortSignal
 }): Promise<{ replies: string[]; trace: string[] }> {
   const trace: string[] = []
-  const history = await summarizeIfLong(input.messages, input.signal)
+  const history = await summarizeIfLong(input.messages)
   trace.push(
     input.messages.length > 10
       ? `history → ${input.messages.length} turns total; older summarized + last 4 kept verbatim`
@@ -272,6 +274,12 @@ async function runSuggest(input: {
 
   const replyModel = getActiveModel() ?? 'base'
   trace.push(`generate_replies → model=${replyModel}`)
+  console.log(
+    `%c[runAgent suggest] SYSTEM PROMPT (model=${replyModel})`,
+    'color:#0a0;font-weight:bold',
+    `\n${system}`,
+  )
+  console.log('[runAgent suggest] USER PROMPT\n', userPrompt)
   const { text } = await generateText({
     model: mlxModel(replyModel),
     system,
@@ -279,9 +287,18 @@ async function runSuggest(input: {
     // Thinking mode burns tokens before the JSON. 3072 leaves room
     // even when the model reasons in full sentences.
     maxOutputTokens: 3072,
-    abortSignal: input.signal,
   })
   trace.push(`generate_replies → ${text.length} chars`)
+  const thinking = extractThinking(text)
+  if (thinking) {
+    console.log(
+      '%c[runAgent suggest] THINKING',
+      'color:#a60;font-weight:bold',
+      `\n${thinking}`,
+    )
+  } else {
+    console.log('[runAgent suggest] THINKING — (none; reasoning disabled)')
+  }
   console.log('[runAgent suggest] raw output', text)
 
   const replies = tryParseReplies(text) ?? fallbackReplies()
@@ -294,11 +311,7 @@ async function runSuggest(input: {
 
 export async function runAgent(input: AgentInput): Promise<AgentOutput> {
   console.log('[runAgent] start', { purpose: input.purpose, msgs: input.messages.length })
-  const out = await runSuggest({
-    messages: input.messages,
-    replyAs: input.replyAs,
-    signal: input.signal,
-  })
+  const out = await runSuggest({ messages: input.messages, replyAs: input.replyAs })
   console.log('[runAgent] suggest done', out)
   return { kind: 'suggest', ...out }
 }
