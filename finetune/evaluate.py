@@ -59,6 +59,35 @@ def load_test_data(path: Path, max_eval: int) -> list[dict]:
     return examples
 
 
+def load_test_data_balanced(path: Path, max_eval: int) -> list[dict]:
+    """Read all test data, stratified-sample equally per language up to max_eval total."""
+    by_lang: dict[str, list[dict]] = defaultdict(list)
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            ex = json.loads(line)
+            lang = ex.get("lang", "en")
+            by_lang[lang].append(ex)
+
+    langs = sorted(by_lang.keys())
+    quota = max_eval // len(langs)
+    remainder = max_eval - quota * len(langs)
+
+    result = []
+    random.seed(42)
+    for i, lang in enumerate(langs):
+        pool = by_lang[lang]
+        random.shuffle(pool)
+        n = quota + (1 if i < remainder else 0)
+        result.extend(pool[:n])
+        print(f"  [{lang}] available={len(pool):,}  sampled={min(n, len(pool))}")
+
+    random.shuffle(result)
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Generation
 # ---------------------------------------------------------------------------
@@ -205,6 +234,11 @@ def main():
         action="store_true",
         help="Evaluate base model without LoRA adapter",
     )
+    parser.add_argument(
+        "--balanced",
+        action="store_true",
+        help="Stratified-sample equally per language (en/zh/ms) up to --max-eval total",
+    )
     args = parser.parse_args()
 
     if not TEST_DATA_PATH.exists():
@@ -228,7 +262,11 @@ def main():
     model, tokenizer = load(**load_kwargs)
     print("Model loaded.\n")
 
-    examples = load_test_data(TEST_DATA_PATH, args.max_eval)
+    if args.balanced:
+        print("Balanced sampling — equal quota per language:")
+        examples = load_test_data_balanced(TEST_DATA_PATH, args.max_eval)
+    else:
+        examples = load_test_data(TEST_DATA_PATH, args.max_eval)
     print(f"Loaded {len(examples)} test examples (max-eval={args.max_eval}).\n")
 
     if not examples:

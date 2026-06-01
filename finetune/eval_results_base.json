@@ -1,0 +1,31 @@
+{
+  "model": "Qwen/Qwen3-2B",
+  "adapter": null,
+  "max_eval": 200,
+  "overall": {
+    "bleu": 0.22007857715253604,
+    "bleu_details": "BLEU = 0.22 32.2/8.9/3.8/1.8 (BP = 0.033 ratio = 0.227 hyp_len = 6638 ref_len = 29265)",
+    "rouge_l_mean": 0.06564136659731361,
+    "num_examples": 200
+  },
+  "by_language": {
+    "zh": {
+      "bleu": 0.17943412188936744,
+      "bleu_details": "BLEU = 0.18 4.5/0.6/0.0/0.0 (BP = 1.000 ratio = 6.247 hyp_len = 3867 ref_len = 619)",
+      "rouge_l_mean": 0.007575757575757576,
+      "num_examples": 66
+    },
+    "en": {
+      "bleu": 1.2122055952145352,
+      "bleu_details": "BLEU = 1.21 13.5/2.2/0.6/0.1 (BP = 1.000 ratio = 1.384 hyp_len = 2570 ref_len = 1857)",
+      "rouge_l_mean": 0.10123394205203985,
+      "num_examples": 67
+    },
+    "ms": {
+      "bleu": 0.01127569226382391,
+      "bleu_details": "BLEU = 0.01 52.0/15.3/6.8/3.2 (BP = 0.001 ratio = 0.126 hyp_len = 3449 ref_len = 27337)",
+      "rouge_l_mean": 0.08641256924958919,
+      "num_examples": 67
+    }
+  }
+}
